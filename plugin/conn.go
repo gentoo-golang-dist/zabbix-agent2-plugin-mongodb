@@ -123,7 +123,7 @@ func (c *MongoCollection) Find(query interface{}, opts ...*options.FindOptions) 
 	return &MongoQuery{Cursor: cursor}, nil
 }
 
-// Find shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
+// FindOne shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
 func (c *MongoCollection) FindOne(query interface{}, opts ...*options.FindOneOptions) handlers.Query {
 	return &MongoQuery{SingleResult: c.Collection.FindOne(context.Background(), query, opts...)}
 }
@@ -174,23 +174,6 @@ func (q *MongoQuery) GetSingle(result interface{}) error {
 
 	return q.SingleResult.Decode(result)
 }
-
-// func (q *MongoQuery) Limit(n int) handlers.Query {
-// 	q.Cursor.Current.Elements()
-// 	q.Query.Limit(n)
-// 	return q
-// }
-
-// func (q *MongoQuery) SetMaxTime(d time.Duration) handlers.Query {
-// 	q.Cursor.
-// 	return q
-// }
-
-// func (q *MongoQuery) Sort(fields ...string) handlers.Query {
-// 	q.Current
-// 	q.Query.Sort(fields...)
-// 	return q
-// }
 
 // ConnManager is thread-safe structure for manage connections.
 type ConnManager struct {

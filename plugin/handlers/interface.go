@@ -37,11 +37,7 @@ type Collection interface {
 }
 
 type Query interface {
-	// All(ctx context.Context, results interface{}) error
 	Count() (n int, err error)
-	// Limit(n int) Query
 	Get(result interface{}) error
 	GetSingle(result interface{}) error
-	// SetMaxTime(d time.Duration) Query
-	// Sort(fields ...string) Query
 }

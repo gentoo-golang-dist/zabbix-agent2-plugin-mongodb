@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"git.zabbix.com/ap/plugin-support/zbxerr"
 	"go.mongodb.org/mongo-driver/bson"
@@ -67,17 +68,15 @@ func parseMembers(raw []interface{}) (result []Member, err error) {
 		}
 
 		if v, ok := m.(rawMember)["optime"].(map[string]interface{}); ok {
-			if ts, ok := v["ts"].(mongoTimestamp); ok {
-				member.optime = int(ts >> 32)
+			if pa, ok := v["ts"].(primitive.Timestamp); ok {
+				member.optime = int(time.Unix(int64(pa.T), 0).Unix() >> 32)
 			} else {
-				if pa, ok := v["ts"].(primitive.Timestamp); ok {
-					member.optime = int(int64(pa.T) >> 32)
-				}
+				member.optime = int(int64(v["ts"].(float64)) >> 32)
 			}
 		}
 
-		if v, ok := m.(rawMember)["state"].(int); ok {
-			member.state = v
+		if v, ok := m.(rawMember)["state"].(int32); ok {
+			member.state = int(v)
 		}
 
 		if !ok {
@@ -122,8 +121,6 @@ func injectExtendedMembersStats(raw []interface{}) error {
 			unhealthyCount++
 		}
 	}
-
-	Logger.Debugf("got here1")
 
 	if ptr, ok := primary.ptr.(rawMember); ok {
 		ptr["unhealthyNodes"] = unhealthyNodes
