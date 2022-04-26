@@ -21,6 +21,14 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
+	"net"
+	"strings"
+	"time"
+
+	"git.zabbix.com/ap/plugin-support/zbxerr"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type lldShEntity struct {
@@ -36,47 +44,54 @@ type shEntry struct {
 	State json.Number `bson:"state"`
 }
 
-// shardsDiscoveryHandler
+// ShardsDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/method/sh.status/#sh.status
 func ShardsDiscoveryHandler(s Session, _ map[string]string) (interface{}, error) {
-	// var shards []shEntry
+	var shards []shEntry
 
-	// if err := s.DB("config").C("shards").Find(nil).Sort(sortAsc).
-	// 	SetMaxTime(time.Duration(s.GetMaxTimeMS()) * time.Millisecond).
-	// 	All(&shards); err != nil {
-	// 	return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
-	// }
+	opts := options.Find()
+	opts.SetSort(bson.D{{Key: sortAsc, Value: 1}})
+	opts.SetMaxTime(time.Duration(s.GetMaxTimeMS()) * time.Millisecond)
 
-	// lld := make([]lldShEntity, 0)
+	q, err := s.DB("config").C("shards").Find(bson.M{}, opts)
+	if err != nil {
+		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
+	}
 
-	// for _, sh := range shards {
-	// 	hosts := sh.Host
+	err = q.Get(&shards)
+	if err != nil {
+		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
+	}
 
-	// 	h := strings.SplitN(sh.Host, "/", 2)
-	// 	if len(h) > 1 {
-	// 		hosts = h[1]
-	// 	}
+	lld := make([]lldShEntity, 0)
 
-	// 	for _, hostport := range strings.Split(hosts, ",") {
-	// 		host, _, err := net.SplitHostPort(hostport)
-	// 		if err != nil {
-	// 			return nil, zbxerr.ErrorCannotParseResult.Wrap(err)
-	// 		}
+	for _, sh := range shards {
+		hosts := sh.Host
 
-	// 		lld = append(lld, lldShEntity{
-	// 			ID:        sh.ID,
-	// 			Hostname:  host,
-	// 			MongodURI: fmt.Sprintf("%s://%s", uriDefaults.Scheme, hostport),
-	// 			State:     sh.State.String(),
-	// 		})
-	// 	}
-	// }
+		h := strings.SplitN(sh.Host, "/", 2)
+		if len(h) > 1 {
+			hosts = h[1]
+		}
 
-	// jsonLLD, err := json.Marshal(lld)
-	// if err != nil {
-	// 	return nil, zbxerr.ErrorCannotMarshalJSON.Wrap(err)
-	// }
+		for _, hostport := range strings.Split(hosts, ",") {
+			host, _, err := net.SplitHostPort(hostport)
+			if err != nil {
+				return nil, zbxerr.ErrorCannotParseResult.Wrap(err)
+			}
 
-	// return string(jsonLLD), nil
-	return string(""), nil
+			lld = append(lld, lldShEntity{
+				ID:        sh.ID,
+				Hostname:  host,
+				MongodURI: fmt.Sprintf("%s://%s", UriDefaults.Scheme, hostport),
+				State:     sh.State.String(),
+			})
+		}
+	}
+
+	jsonLLD, err := json.Marshal(lld)
+	if err != nil {
+		return nil, zbxerr.ErrorCannotMarshalJSON.Wrap(err)
+	}
+
+	return string(jsonLLD), nil
 }

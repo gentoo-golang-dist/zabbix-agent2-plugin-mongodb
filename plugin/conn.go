@@ -155,14 +155,9 @@ func (q *MongoQuery) Get(result interface{}) error {
 
 	var tmp []interface{}
 
-	err := q.Cursor.All(context.Background(), &tmp)
-	if err != nil {
-		return err
-	}
+	Impl.Debugf("result %v", tmp)
 
-	Impl.Debugf("result %v", result)
-
-	return q.Cursor.Decode(result)
+	return q.Cursor.All(context.Background(), result)
 }
 
 func (q *MongoQuery) GetSingle(result interface{}) error {

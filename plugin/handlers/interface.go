@@ -9,6 +9,9 @@ import (
 const (
 	PingFailed = 0
 	PingOk     = 1
+
+	sortAsc  = "$natural"
+	sortDesc = "-$natural"
 )
 
 var UriDefaults = &uri.Defaults{Scheme: "tcp", Port: "27017"}

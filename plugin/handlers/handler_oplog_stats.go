@@ -43,11 +43,6 @@ const (
 	oplogMasterSlave = "oplog.$main" // oplog for the master-slave configuration
 )
 
-const (
-	sortAsc  = "$natural"
-	sortDesc = "-$natural"
-)
-
 var oplogQuery = bson.M{"ts": bson.M{"$exists": true}}
 
 // oplogStatsHandler
