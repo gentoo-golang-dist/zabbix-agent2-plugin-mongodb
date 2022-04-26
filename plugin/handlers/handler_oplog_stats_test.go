@@ -17,88 +17,92 @@
 
 package handlers
 
-// func Test_oplogStatsHandler(t *testing.T) {
-// 	var (
-// 		opFirst = map[string]int64{"ts": 6908630134576644097}
-// 		opLast  = map[string]int64{"ts": 6925804549152178177}
-// 	)
+import (
+	"errors"
+	"reflect"
+	"testing"
 
-// 	mockSession := NewMockConn()
-// 	localDb := mockSession.DB("local")
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
+)
 
-// 	dataFunc := func(_ string, _ interface{}, sortFields ...string) ([]byte, error) {
-// 		if len(sortFields) == 0 {
-// 			panic("sortFields must be set")
-// 		}
+var counter int
 
-// 		switch sortFields[0] {
-// 		case sortAsc:
-// 			return bson.Marshal(opFirst)
+func Test_oplogStatsHandler(t *testing.T) {
+	var (
+		opFirst = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(6644097), I: 1}}}
+		opLast  = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(2178177), I: 1}}}
+	)
 
-// 		case sortDesc:
-// 			return bson.Marshal(opLast)
+	mockSession := NewMockConn()
+	localDb := mockSession.DB("local")
 
-// 		default:
-// 			panic("unknown sort type")
-// 		}
-// 	}
+	dataFunc := func() ([]byte, error) {
+		if counter%2 == 0 {
+			counter++
+			return bson.Marshal(opFirst)
+		} else {
+			counter++
+			return bson.Marshal(opLast)
+		}
+	}
 
-// 	type args struct {
-// 		s           Session
-// 		collections []string
-// 	}
+	type args struct {
+		s           Session
+		collections []string
+	}
 
-// 	// WARN: tests order is significant
-// 	tests := []struct {
-// 		name    string
-// 		args    args
-// 		want    interface{}
-// 		wantErr error
-// 	}{
-// 		{
-// 			name: "Must return 0 if neither oplog.rs nor oplog.$main collection found",
-// 			args: args{
-// 				s:           mockSession,
-// 				collections: []string{},
-// 			},
-// 			want:    "{\"timediff\":0}",
-// 			wantErr: nil,
-// 		},
-// 		{
-// 			name: "Must calculate timediff from oplog.$main collection",
-// 			args: args{
-// 				s:           mockSession,
-// 				collections: []string{oplogMasterSlave},
-// 			},
-// 			want:    "{\"timediff\":3998730}",
-// 			wantErr: nil,
-// 		},
-// 		{
-// 			name: "Must calculate timediff from oplog.rs collection",
-// 			args: args{
-// 				s:           mockSession,
-// 				collections: []string{oplogReplicaSet},
-// 			},
-// 			want:    "{\"timediff\":3998730}",
-// 			wantErr: nil,
-// 		},
-// 	}
+	tests := []struct {
+		name    string
+		args    args
+		want    interface{}
+		wantErr error
+	}{
+		{
+			name: "Must return 0 if neither oplog.rs nor oplog.$main collection found",
+			args: args{
+				s:           mockSession,
+				collections: []string{},
+			},
+			want:    "{\"timediff\":0}",
+			wantErr: nil,
+		},
+		{
+			name: "Must calculate timediff from oplog.$main collection",
+			args: args{
+				s:           mockSession,
+				collections: []string{oplogMasterSlave},
+			},
+			want:    "{\"timediff\":4465920}",
+			wantErr: nil,
+		},
+		{
+			name: "Must calculate timediff from oplog.rs collection",
+			args: args{
+				s:           mockSession,
+				collections: []string{oplogReplicaSet},
+			},
+			want:    "{\"timediff\":4465920}",
+			wantErr: nil,
+		},
+	}
 
-// 	for _, tt := range tests {
-// 		for _, col := range tt.args.collections {
-// 			localDb.C(col).Find(oplogQuery).(*MockMongoQuery).DataFunc = dataFunc
-// 		}
+	for _, tt := range tests {
+		for _, col := range tt.args.collections {
+			q, _ := localDb.C(col).Find(oplogQuery)
+			q.(*MockMongoQuery).DataFunc = dataFunc
+		}
 
-// 		t.Run(tt.name, func(t *testing.T) {
-// 			got, err := OplogStatsHandler(tt.args.s, nil)
-// 			if !errors.Is(err, tt.wantErr) {
-// 				t.Errorf("oplogStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
-// 				return
-// 			}
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := OplogStatsHandler(tt.args.s, nil)
+			if !errors.Is(err, tt.wantErr) {
+				t.Errorf("oplogStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
 
-// 			if !reflect.DeepEqual(got, tt.want) {
-// 				t.Errorf("oplogStatsHandler() got = %v, want %v", got, tt.want)
-// 			}
-// 		})
-// 	}
-// }
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("oplogStatsHandler() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

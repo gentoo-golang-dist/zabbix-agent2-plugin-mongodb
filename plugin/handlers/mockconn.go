@@ -173,20 +173,19 @@ func (c *MockMongoCollection) FindOne(query interface{}, opts ...*options.FindOn
 type MockMongoQuery struct {
 	collection string
 	query      interface{}
-	sortFields []string
-	DataFunc   func(collection string, query interface{}, sortFields ...string) ([]byte, error)
+	DataFunc   func() ([]byte, error)
 }
 
 func (q *MockMongoQuery) retrieve(result interface{}) error {
 	if q.DataFunc == nil {
-		return errors.New("not found")
+		return errNotFound
 	}
 
 	if result == nil {
 		return nil
 	}
 
-	data, err := q.DataFunc(q.collection, q.query, q.sortFields...)
+	data, err := q.DataFunc()
 	if err != nil {
 		return err
 	}

@@ -37,10 +37,10 @@ const nodeHealthy = 1
 
 type Member struct {
 	health int
-	name   string
 	optime int
-	ptr    interface{}
 	state  int
+	name   string
+	ptr    interface{}
 }
 
 type rawMember = map[string]interface{}
@@ -67,9 +67,9 @@ func parseMembers(raw []interface{}) (result []Member, err error) {
 
 		if v, ok := m.(rawMember)["optime"].(map[string]interface{}); ok {
 			if pa, ok := v["ts"].(primitive.Timestamp); ok {
-				member.optime = int(time.Unix(int64(pa.T), 0).Unix() >> 32)
+				member.optime = int(time.Unix(int64(pa.T), 0).Unix())
 			} else {
-				member.optime = int(int64(v["ts"].(float64)) >> 32)
+				member.optime = int(int64(v["ts"].(float64)))
 			}
 		}
 

@@ -18,6 +18,8 @@
 package handlers
 
 import (
+	"errors"
+
 	"git.zabbix.com/ap/plugin-support/log"
 	"git.zabbix.com/ap/plugin-support/uri"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -27,15 +29,16 @@ const (
 	PingFailed = 0
 	PingOk     = 1
 
-	sortAsc  = "$natural"
-	sortDesc = "-$natural"
+	sortNatural = "$natural"
+
+	timestampBSONName = "ts"
 )
 
 var UriDefaults = &uri.Defaults{Scheme: "tcp", Port: "27017"}
 
 var Logger log.Logger
 
-type mongoTimestamp int64
+var errNotFound = errors.New("not found")
 
 // Session is an interface to access to the session struct.
 type Session interface {

@@ -8,10 +8,10 @@ You can extend it or create your template for your specific needs.
 
 ## Requirements
 * Zabbix Agent 2
-* Go >= 1.13 (required only to build from the source)
+* Go >= 1.17 (required only to build from the source)
 
 ## Supported versions
-* MongoDB, versions 4.4, 4.2, 4.0 and 3.6
+* MongoDB, versions from 2.6 till 5.3
 
 ## Installation
 Depending on your configuration you need to create a local read-only user in the admin database:  
@@ -140,4 +140,4 @@ where the method is run.
 ## Troubleshooting
 The plugin uses Zabbix agent's logs. You can increase debugging level of Zabbix Agent if you need more details about 
 what is happening.   
-Set the DebugLevel configuration option to "5" (extended debugging) in order to turn on verbose log messages for the MGO package.
+Set the DebugLevel configuration option to "5" (extended debugging) in order to turn on verbose log messages.

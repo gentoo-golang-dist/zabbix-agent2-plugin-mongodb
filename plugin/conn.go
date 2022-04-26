@@ -144,23 +144,14 @@ func (q *MongoQuery) Count() (int, error) {
 }
 
 func (q *MongoQuery) Get(result interface{}) error {
-
-	Impl.Debugf("cursor err: %v", q.Cursor.Err())
-
 	if q.Cursor.Err() != nil {
 		return q.Cursor.Err()
 	}
-
-	var tmp []interface{}
-
-	Impl.Debugf("result %v", tmp)
 
 	return q.Cursor.All(context.Background(), result)
 }
 
 func (q *MongoQuery) GetSingle(result interface{}) error {
-	Impl.Debugf("SingleResult err: %v", q.SingleResult.Err())
-
 	if q.SingleResult.Err() != nil {
 		return q.SingleResult.Err()
 	}

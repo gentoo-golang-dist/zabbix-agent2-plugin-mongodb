@@ -4,7 +4,7 @@ go 1.17
 
 require (
 	git.zabbix.com/ap/plugin-support v0.0.2
-	go.mongodb.org/mongo-driver v1.10.0-prerelease.0.20220413205614-9e44e0d24733
+	go.mongodb.org/mongo-driver v1.7.6
 )
 
 require (
