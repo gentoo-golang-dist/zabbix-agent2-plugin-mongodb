@@ -28,20 +28,20 @@ import (
 type handlerFunc func(s handlers.Session, params map[string]string) (res interface{}, err error)
 
 var metricHandlers = map[string]handlerFunc{
-	"keyConfigDiscovery":      handlers.ConfigDiscoveryHandler,
-	"keyCollectionStats":      handlers.CollectionStatsHandler,
-	"keyCollectionsDiscovery": handlers.CollectionsDiscoveryHandler,
-	"keyCollectionsUsage":     handlers.CollectionsUsageHandler,
-	"keyConnPoolStats":        handlers.ConnPoolStatsHandler,
-	"keyDatabaseStats":        handlers.DatabaseStatsHandler,
-	"keyDatabasesDiscovery":   handlers.DatabasesDiscoveryHandler,
-	"keyJumboChunks":          handlers.JumboChunksHandler,
-	"keyOplogStats":           handlers.OplogStatsHandler,
-	"keyPing":                 handlers.PingHandler,
-	"keyReplSetConfig":        handlers.ReplSetConfigHandler,
-	"keyReplSetStatus":        handlers.ReplSetStatusHandler,
-	"keyServerStatus":         handlers.ServerStatusHandler,
-	"keyShardsDiscovery":      handlers.ShardsDiscoveryHandler,
+	keyConfigDiscovery:      handlers.ConfigDiscoveryHandler,
+	keyCollectionStats:      handlers.CollectionStatsHandler,
+	keyCollectionsDiscovery: handlers.CollectionsDiscoveryHandler,
+	keyCollectionsUsage:     handlers.CollectionsUsageHandler,
+	keyConnPoolStats:        handlers.ConnPoolStatsHandler,
+	keyDatabaseStats:        handlers.DatabaseStatsHandler,
+	keyDatabasesDiscovery:   handlers.DatabasesDiscoveryHandler,
+	keyJumboChunks:          handlers.JumboChunksHandler,
+	keyOplogStats:           handlers.OplogStatsHandler,
+	keyPing:                 handlers.PingHandler,
+	keyReplSetConfig:        handlers.ReplSetConfigHandler,
+	keyReplSetStatus:        handlers.ReplSetStatusHandler,
+	keyServerStatus:         handlers.ServerStatusHandler,
+	keyShardsDiscovery:      handlers.ShardsDiscoveryHandler,
 }
 
 // getHandlerFunc returns a handlerFunc related to a given key.
