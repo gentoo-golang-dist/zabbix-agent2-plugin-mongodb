@@ -37,7 +37,7 @@ type shardMap struct {
 	Map map[string]string
 }
 
-// configDiscoveryHandler
+// ConfigDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/getShardMap/#dbcmd.getShardMap
 func ConfigDiscoveryHandler(s Session, params map[string]string) (interface{}, error) {
 	var cfgServers shardMap

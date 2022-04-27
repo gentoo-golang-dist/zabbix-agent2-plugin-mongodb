@@ -29,7 +29,7 @@ type colEntity struct {
 	DbName  string `json:"{#DBNAME}"`
 }
 
-// collectionsDiscoveryHandler
+// CollectionsDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/listDatabases/
 func CollectionsDiscoveryHandler(s Session, _ map[string]string) (interface{}, error) {
 	dbs, err := s.DatabaseNames()

@@ -139,7 +139,7 @@ func injectExtendedMembersStats(raw []interface{}) error {
 	return nil
 }
 
-// replSetStatusHandler
+// ReplSetStatusHandler
 // https://docs.mongodb.com/manual/reference/command/replSetGetStatus/index.html
 func ReplSetStatusHandler(s Session, _ map[string]string) (interface{}, error) {
 	var replSetGetStatus map[string]interface{}

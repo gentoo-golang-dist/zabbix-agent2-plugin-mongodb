@@ -24,7 +24,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-// databaseStatsHandler
+// DatabaseStatsHandler
 // https://docs.mongodb.com/manual/reference/command/dbStats/index.html
 func DatabaseStatsHandler(s Session, params map[string]string) (interface{}, error) {
 	dbStats := &bson.M{}

@@ -24,7 +24,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-// connPoolStatsHandler
+// ConnPoolStatsHandler
 //https://docs.mongodb.com/manual/reference/command/connPoolStats/#dbcmd.connPoolStats
 func ConnPoolStatsHandler(s Session, params map[string]string) (interface{}, error) {
 	connPoolStats := &bson.M{}

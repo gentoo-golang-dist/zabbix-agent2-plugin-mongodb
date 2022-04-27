@@ -24,7 +24,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-// collectionsUsageHandler
+// CollectionsUsageHandler
 // https://docs.mongodb.com/manual/reference/command/top/index.html
 func CollectionsUsageHandler(s Session, _ map[string]string) (interface{}, error) {
 	colUsage := &bson.M{}

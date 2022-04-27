@@ -17,7 +17,7 @@
 
 package handlers
 
-// pingHandler executes 'ping' command and returns pingOk if a connection is alive or pingFailed otherwise.
+// PingHandler executes 'ping' command and returns pingOk if a connection is alive or pingFailed otherwise.
 // https://docs.mongodb.com/manual/reference/command/ping/index.html
 func PingHandler(s Session, _ map[string]string) (interface{}, error) {
 	if err := s.Ping(); err != nil {

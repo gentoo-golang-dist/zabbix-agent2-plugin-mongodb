@@ -40,7 +40,7 @@ const (
 
 var oplogQuery = bson.M{"ts": bson.M{"$exists": true}}
 
-// oplogStatsHandler
+// OplogStatsHandler
 // https://docs.mongodb.com/manual/reference/method/db.getReplicationInfo/index.html
 func OplogStatsHandler(s Session, _ map[string]string) (interface{}, error) {
 	var (

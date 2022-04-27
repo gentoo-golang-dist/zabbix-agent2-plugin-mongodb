@@ -24,7 +24,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-// replSetConfigHandler
+// ReplSetConfigHandler
 // https://docs.mongodb.com/manual/reference/command/replSetGetConfig/index.html
 func ReplSetConfigHandler(s Session, _ map[string]string) (interface{}, error) {
 	replSetGetConfig := &bson.M{}

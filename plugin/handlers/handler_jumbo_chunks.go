@@ -22,7 +22,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-// jumboChunksHandler
+// JumboChunksHandler
 // https://docs.mongodb.com/manual/core/sharding-data-partitioning/#indivisible-jumbo-chunks
 func JumboChunksHandler(s Session, _ map[string]string) (interface{}, error) {
 	q, err := s.DB("config").C("chunks").Find(bson.M{"jumbo": true})

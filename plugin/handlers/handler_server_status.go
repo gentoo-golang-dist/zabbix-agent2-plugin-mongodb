@@ -24,7 +24,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-// serverStatusHandler
+// ServerStatusHandler
 // https://docs.mongodb.com/manual/reference/command/serverStatus/#dbcmd.serverStatus
 func ServerStatusHandler(s Session, _ map[string]string) (interface{}, error) {
 	serverStatus := &bson.M{}

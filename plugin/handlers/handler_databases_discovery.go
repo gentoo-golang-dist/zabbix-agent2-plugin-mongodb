@@ -28,7 +28,7 @@ type dbEntity struct {
 	DBName string `json:"{#DBNAME}"`
 }
 
-// databasesDiscoveryHandler
+// DatabasesDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/listDatabases/
 func DatabasesDiscoveryHandler(s Session, _ map[string]string) (interface{}, error) {
 	dbs, err := s.DatabaseNames()
