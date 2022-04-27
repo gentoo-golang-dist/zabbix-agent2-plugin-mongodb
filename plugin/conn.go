@@ -40,6 +40,7 @@ type MongoConn struct {
 // DB shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
 func (conn *MongoConn) DB(name string) handlers.Database {
 	conn.checkConnection()
+
 	return &MongoDatabase{Database: conn.session.Client().Database(name)}
 }
 
@@ -59,6 +60,7 @@ func (conn *MongoConn) Ping() error {
 	err := result.Err()
 	if err != nil {
 		Impl.Debugf("failed to ping database %s, %s", conn.addr, err.Error())
+
 		return err
 	}
 
@@ -118,6 +120,7 @@ func (c *MongoCollection) Find(query interface{}, opts ...*options.FindOptions) 
 	if err != nil {
 		return nil, err
 	}
+
 	return &MongoQuery{Cursor: cursor}, nil
 }
 
@@ -140,6 +143,7 @@ func (q *MongoQuery) Count() (int, error) {
 	if err != nil {
 		return 0, err
 	}
+
 	return len(in), nil
 }
 
@@ -193,7 +197,7 @@ func (c *ConnManager) closeUnused() {
 	for uri, conn := range c.connections {
 		if time.Since(conn.lastTimeAccess) > c.keepAlive {
 			conn.session.EndSession(context.Background())
-			conn.session.Client().Disconnect(context.Background())
+			_ = conn.session.Client().Disconnect(context.Background())
 			delete(c.connections, uri)
 			Impl.Debugf("Closed unused connection: %s", uri.Addr())
 		}
@@ -205,7 +209,7 @@ func (c *ConnManager) closeAll() {
 	c.connMutex.Lock()
 	for uri, conn := range c.connections {
 		conn.session.EndSession(context.Background())
-		conn.session.Client().Disconnect(context.Background())
+		_ = conn.session.Client().Disconnect(context.Background())
 		delete(c.connections, uri)
 	}
 	c.connMutex.Unlock()
@@ -292,6 +296,7 @@ func (c *ConnManager) get(uri uri.URI) *MongoConn {
 
 	if conn, ok := c.connections[uri]; ok {
 		conn.updateAccessTime()
+
 		return conn
 	}
 

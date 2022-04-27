@@ -54,34 +54,11 @@ func parseMembers(raw []interface{}) (result []Member, err error) {
 	)
 
 	for _, m := range raw {
-		member := Member{}
-		ok := true
-
-		if v, ok := m.(rawMember)["name"].(string); ok {
-			member.name = v
+		var member Member
+		member, err = paseMember(m)
+		if err != nil {
+			return
 		}
-
-		if v, ok := m.(rawMember)["health"].(float64); ok {
-			member.health = int(v)
-		}
-
-		if v, ok := m.(rawMember)["optime"].(map[string]interface{}); ok {
-			if pa, ok := v["ts"].(primitive.Timestamp); ok {
-				member.optime = int(time.Unix(int64(pa.T), 0).Unix())
-			} else {
-				member.optime = int(int64(v["ts"].(float64)))
-			}
-		}
-
-		if v, ok := m.(rawMember)["state"].(int32); ok {
-			member.state = int(v)
-		}
-
-		if !ok {
-			return nil, errUnknownStructure
-		}
-
-		member.ptr = m
 
 		if member.state == statePrimary {
 			primaryNode = member
@@ -96,6 +73,38 @@ func parseMembers(raw []interface{}) (result []Member, err error) {
 	}
 
 	return result, nil
+}
+
+func paseMember(m interface{}) (member Member, err error) {
+	ok := true
+
+	if v, ok := m.(rawMember)["name"].(string); ok {
+		member.name = v
+	}
+
+	if v, ok := m.(rawMember)["health"].(float64); ok {
+		member.health = int(v)
+	}
+
+	if v, ok := m.(rawMember)["optime"].(map[string]interface{}); ok {
+		if pa, ok := v["ts"].(primitive.Timestamp); ok {
+			member.optime = int(time.Unix(int64(pa.T), 0).Unix())
+		} else {
+			member.optime = int(int64(v["ts"].(float64)))
+		}
+	}
+
+	if v, ok := m.(rawMember)["state"].(int32); ok {
+		member.state = int(v)
+	}
+
+	if !ok {
+		return member, errUnknownStructure
+	}
+
+	member.ptr = m
+
+	return
 }
 
 func injectExtendedMembersStats(raw []interface{}) error {

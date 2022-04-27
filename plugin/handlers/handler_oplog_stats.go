@@ -26,7 +26,6 @@ import (
 	"git.zabbix.com/ap/plugin-support/zbxerr"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
@@ -54,20 +53,9 @@ func OplogStatsHandler(s Session, _ map[string]string) (interface{}, error) {
 	findOptions.SetMaxTime(time.Duration(s.GetMaxTimeMS()) * time.Millisecond)
 
 	for _, collection := range []string{oplogReplicaSet, oplogMasterSlave} {
-		findOptions.SetSort(bson.D{{Key: sortNatural, Value: -1}})
-		firstTs, err = getOplogStats(localDb, collection, findOptions)
+		firstTs, lastTs, err = getTS(collection, localDb, findOptions)
 		if err != nil {
 			if errors.As(err, &errNotFound) {
-				continue
-			}
-
-			return nil, err
-		}
-
-		findOptions.SetSort(bson.D{{Key: sortNatural, Value: 1}})
-		lastTs, err = getOplogStats(localDb, collection, findOptions)
-		if err != nil {
-			if err == mongo.ErrNoDocuments {
 				continue
 			}
 
@@ -85,16 +73,32 @@ func OplogStatsHandler(s Session, _ map[string]string) (interface{}, error) {
 	return string(jsonRes), nil
 }
 
+func getTS(collection string, localDb Database, findOptions *options.FindOneOptions) (int, int, error) {
+	findOptions.SetSort(bson.D{{Key: sortNatural, Value: -1}})
+	firstTs, err := getOplogStats(localDb, collection, findOptions)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	findOptions.SetSort(bson.D{{Key: sortNatural, Value: 1}})
+	lastTs, err := getOplogStats(localDb, collection, findOptions)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	return firstTs, lastTs, nil
+}
+
 func getOplogStats(db Database, collection string, opt *options.FindOneOptions) (out int, err error) {
 	var result primitive.D
 
 	err = db.C(collection).FindOne(oplogQuery, opt).GetSingle(&result)
 	if err != nil {
-		if err == errNotFound {
+		if errors.As(err, &errNotFound) {
 			return
 		}
 
-		return out, zbxerr.ErrorCannotFetchData.Wrap(fmt.Errorf("failed to decode result: %v", err))
+		return out, zbxerr.ErrorCannotFetchData.Wrap(fmt.Errorf("failed to decode result: %w", err))
 	}
 
 	for _, op := range result {

@@ -80,6 +80,7 @@ func Test_connPoolStatsHandler(t *testing.T) {
 			got, err := ConnPoolStatsHandler(tt.args.s, tt.args.params)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("connPoolStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 			if !reflect.DeepEqual(got, tt.want) {

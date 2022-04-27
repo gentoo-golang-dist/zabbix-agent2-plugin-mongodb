@@ -29,6 +29,8 @@ const (
 	PingFailed = 0
 	PingOk     = 1
 
+	splitCount = 2
+
 	sortNatural = "$natural"
 
 	timestampBSONName = "ts"

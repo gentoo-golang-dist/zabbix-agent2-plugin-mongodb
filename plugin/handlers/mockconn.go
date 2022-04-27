@@ -27,7 +27,8 @@ import (
 )
 
 const (
-	mustFail = "mustFail"
+	mustFail      = "mustFail"
+	mockTimestamp = 3000
 )
 
 type MockConn struct {
@@ -70,7 +71,7 @@ func (conn *MockConn) Ping() error {
 }
 
 func (conn *MockConn) GetMaxTimeMS() int64 {
-	return 3000
+	return mockTimestamp
 }
 
 type MockSession interface {

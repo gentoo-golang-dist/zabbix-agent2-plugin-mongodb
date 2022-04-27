@@ -21,6 +21,8 @@ package handlers
 // https://docs.mongodb.com/manual/reference/command/ping/index.html
 func PingHandler(s Session, _ map[string]string) (interface{}, error) {
 	if err := s.Ping(); err != nil {
+		Logger.Debugf("ping failed, %s", err.Error())
+
 		return PingFailed, nil
 	}
 

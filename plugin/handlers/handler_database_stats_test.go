@@ -98,6 +98,7 @@ func Test_databaseStatsHandler(t *testing.T) {
 			got, err := DatabaseStatsHandler(tt.args.s, tt.args.params)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("databaseStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 			if !reflect.DeepEqual(got, tt.want) {

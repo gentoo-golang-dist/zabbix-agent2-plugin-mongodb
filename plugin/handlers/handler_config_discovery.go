@@ -56,27 +56,9 @@ func ConfigDiscoveryHandler(s Session, params map[string]string) (interface{}, e
 	lld := make([]lldCfgEntity, 0)
 
 	if servers, ok := cfgServers.Map["config"]; ok {
-		var rs string
-
-		hosts := servers
-
-		h := strings.SplitN(hosts, "/", 2)
-		if len(h) > 1 {
-			rs = h[0]
-			hosts = h[1]
-		}
-
-		for _, hostport := range strings.Split(hosts, ",") {
-			host, _, err := net.SplitHostPort(hostport)
-			if err != nil {
-				return nil, zbxerr.ErrorCannotParseResult.Wrap(err)
-			}
-
-			lld = append(lld, lldCfgEntity{
-				Hostname:   host,
-				MongodURI:  fmt.Sprintf("%s://%s", UriDefaults.Scheme, hostport),
-				ReplicaSet: rs,
-			})
+		lld, err = handlerServer(servers, lld)
+		if err != nil {
+			return nil, err
 		}
 	} else {
 		return nil, zbxerr.ErrorCannotParseResult
@@ -88,4 +70,31 @@ func ConfigDiscoveryHandler(s Session, params map[string]string) (interface{}, e
 	}
 
 	return string(jsonRes), nil
+}
+
+func handlerServer(servers string, lld []lldCfgEntity) ([]lldCfgEntity, error) {
+	var rs string
+
+	hosts := servers
+
+	h := strings.SplitN(hosts, "/", splitCount)
+	if len(h) > 1 {
+		rs = h[0]
+		hosts = h[1]
+	}
+
+	for _, hostport := range strings.Split(hosts, ",") {
+		host, _, err := net.SplitHostPort(hostport)
+		if err != nil {
+			return nil, zbxerr.ErrorCannotParseResult.Wrap(err)
+		}
+
+		lld = append(lld, lldCfgEntity{
+			Hostname:   host,
+			MongodURI:  fmt.Sprintf("%s://%s", UriDefaults.Scheme, hostport),
+			ReplicaSet: rs,
+		})
+	}
+
+	return lld, nil
 }

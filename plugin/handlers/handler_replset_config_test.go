@@ -77,6 +77,7 @@ func Test_replSetConfigHandler(t *testing.T) {
 			got, err := ReplSetConfigHandler(tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("replSetConfigHandler() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 

@@ -40,9 +40,11 @@ func Test_oplogStatsHandler(t *testing.T) {
 	dataFunc := func() ([]byte, error) {
 		if counter%2 == 0 {
 			counter++
+
 			return bson.Marshal(opFirst)
 		} else {
 			counter++
+
 			return bson.Marshal(opLast)
 		}
 	}
@@ -97,6 +99,7 @@ func Test_oplogStatsHandler(t *testing.T) {
 			got, err := OplogStatsHandler(tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("oplogStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 

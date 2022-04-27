@@ -64,25 +64,9 @@ func ShardsDiscoveryHandler(s Session, _ map[string]string) (interface{}, error)
 	lld := make([]lldShEntity, 0)
 
 	for _, sh := range shards {
-		hosts := sh.Host
-
-		h := strings.SplitN(sh.Host, "/", 2)
-		if len(h) > 1 {
-			hosts = h[1]
-		}
-
-		for _, hostport := range strings.Split(hosts, ",") {
-			host, _, err := net.SplitHostPort(hostport)
-			if err != nil {
-				return nil, zbxerr.ErrorCannotParseResult.Wrap(err)
-			}
-
-			lld = append(lld, lldShEntity{
-				ID:        sh.ID,
-				Hostname:  host,
-				MongodURI: fmt.Sprintf("%s://%s", UriDefaults.Scheme, hostport),
-				State:     sh.State.String(),
-			})
+		lld, err = handlerShards(sh, lld)
+		if err != nil {
+			return nil, zbxerr.ErrorCannotParseResult.Wrap(err)
 		}
 	}
 
@@ -92,4 +76,29 @@ func ShardsDiscoveryHandler(s Session, _ map[string]string) (interface{}, error)
 	}
 
 	return string(jsonLLD), nil
+}
+
+func handlerShards(sh shEntry, lld []lldShEntity) ([]lldShEntity, error) {
+	hosts := sh.Host
+
+	h := strings.SplitN(sh.Host, "/", splitCount)
+	if len(h) > 1 {
+		hosts = h[1]
+	}
+
+	for _, hostport := range strings.Split(hosts, ",") {
+		host, _, err := net.SplitHostPort(hostport)
+		if err != nil {
+			return nil, err
+		}
+
+		lld = append(lld, lldShEntity{
+			ID:        sh.ID,
+			Hostname:  host,
+			MongodURI: fmt.Sprintf("%s://%s", UriDefaults.Scheme, hostport),
+			State:     sh.State.String(),
+		})
+	}
+
+	return lld, nil
 }

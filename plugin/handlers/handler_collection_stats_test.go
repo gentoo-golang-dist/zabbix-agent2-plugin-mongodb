@@ -90,6 +90,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("collectionStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 

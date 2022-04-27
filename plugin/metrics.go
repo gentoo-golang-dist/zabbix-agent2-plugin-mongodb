@@ -27,40 +27,26 @@ import (
 // handlerFunc defines an interface must be implemented by handlers.
 type handlerFunc func(s handlers.Session, params map[string]string) (res interface{}, err error)
 
+var metricHandlers = map[string]handlerFunc{
+	"keyConfigDiscovery":      handlers.ConfigDiscoveryHandler,
+	"keyCollectionStats":      handlers.CollectionStatsHandler,
+	"keyCollectionsDiscovery": handlers.CollectionsDiscoveryHandler,
+	"keyCollectionsUsage":     handlers.CollectionsUsageHandler,
+	"keyConnPoolStats":        handlers.ConnPoolStatsHandler,
+	"keyDatabaseStats":        handlers.DatabaseStatsHandler,
+	"keyDatabasesDiscovery":   handlers.DatabasesDiscoveryHandler,
+	"keyJumboChunks":          handlers.JumboChunksHandler,
+	"keyOplogStats":           handlers.OplogStatsHandler,
+	"keyPing":                 handlers.PingHandler,
+	"keyReplSetConfig":        handlers.ReplSetConfigHandler,
+	"keyReplSetStatus":        handlers.ReplSetStatusHandler,
+	"keyServerStatus":         handlers.ServerStatusHandler,
+	"keyShardsDiscovery":      handlers.ShardsDiscoveryHandler,
+}
+
 // getHandlerFunc returns a handlerFunc related to a given key.
 func getHandlerFunc(key string) handlerFunc {
-	switch key {
-	case keyConfigDiscovery:
-		return handlers.ConfigDiscoveryHandler
-	case keyCollectionStats:
-		return handlers.CollectionStatsHandler
-	case keyCollectionsDiscovery:
-		return handlers.CollectionsDiscoveryHandler
-	case keyCollectionsUsage:
-		return handlers.CollectionsUsageHandler
-	case keyConnPoolStats:
-		return handlers.ConnPoolStatsHandler
-	case keyDatabaseStats:
-		return handlers.DatabaseStatsHandler
-	case keyDatabasesDiscovery:
-		return handlers.DatabasesDiscoveryHandler
-	case keyJumboChunks:
-		return handlers.JumboChunksHandler
-	case keyOplogStats:
-		return handlers.OplogStatsHandler
-	case keyPing:
-		return handlers.PingHandler
-	case keyReplSetConfig:
-		return handlers.ReplSetConfigHandler
-	case keyReplSetStatus:
-		return handlers.ReplSetStatusHandler
-	case keyServerStatus:
-		return handlers.ServerStatusHandler
-	case keyShardsDiscovery:
-		return handlers.ShardsDiscoveryHandler
-	default:
-		return nil
-	}
+	return metricHandlers[key]
 }
 
 const (
@@ -80,7 +66,6 @@ const (
 	keyShardsDiscovery      = "mongodb.sh.discovery"
 )
 
-// Common params: [URI|Session][,User][,Password]
 var (
 	paramURI = metric.NewConnParam("URI", "URI to connect or session name.").
 			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).WithSession().

@@ -77,6 +77,7 @@ func Test_collectionsUsageHandler(t *testing.T) {
 			got, err := CollectionsUsageHandler(tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("collectionsUsageHandler() error = %v, wantErr %v", err, tt.wantErr)
+
 				return
 			}
 			if !reflect.DeepEqual(got, tt.want) {
