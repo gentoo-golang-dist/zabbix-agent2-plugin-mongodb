@@ -15,7 +15,20 @@ You can extend it or create your template for your specific needs.
 
 ## Plugin setup
 Plugin executable needs to be created with go build. Set *Plugins.Mongo.System.Path* variable in *mongodb.conf* with the
-path to the created executable. 
+path to the created executable.
+
+E.g: 
+You should add the following options to the plugin configuration file:
+
+    Plugins.Mongo.System.Path=/path/to/executable/mongodb
+
+Then the config file needs to be included in the main Zabbix agent 2 config file via the
+*Include* command.
+
+E.g: 
+You should add the following options to the agent configuration file:
+
+    Include=/path/to/config/zabbix_agent2.conf
 
 ## Installation
 Depending on your configuration you need to create a local read-only user in the admin database:  
@@ -84,7 +97,7 @@ Named sessions allow you to define specific parameters for each MongoDB instance
 parameters: Uri, User and Password. It's a bit more secure way to store credentials compared to item keys or macros.  
 
 E.g: suppose you have two MongoDB instances: "Prod" and "Test". 
-You should add the following options to the agent configuration file:   
+You should add the following options to the plugin configuration file:   
 
     Plugins.Mongo.Sessions.Prod.Uri=tcp://192.168.1.1:27017
     Plugins.Mongo.Sessions.Prod.User=<UserForProd>
