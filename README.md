@@ -18,7 +18,7 @@ Plugin executable needs to be created with go build. Set *Plugins.Mongo.System.P
 path to the created executable.
 
 E.g: 
-You should add the following options to the plugin configuration file:
+You should add the following option to the **plugin** configuration file:
 
     Plugins.Mongo.System.Path=/path/to/executable/mongodb
 
@@ -26,7 +26,7 @@ Then the config file needs to be included in the main Zabbix agent 2 config file
 *Include* command.
 
 E.g: 
-You should add the following options to the agent configuration file:
+You should add the following option to the **agent** configuration file:
 
     Include=/path/to/config/zabbix_agent2.conf
 
