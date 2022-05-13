@@ -14,8 +14,9 @@ You can extend it or create your template for your specific needs.
 * MongoDB, versions from 2.6 till 5.3
 
 ## Plugin setup
-Plugin executable needs to be created with go build. Set *Plugins.Mongo.System.Path* variable in *mongodb.conf* with the
-path to the created executable.
+*Plugins.Mongo.System.Path* variable needs to be set in Zabbix agent 2 configuration file with the path to the MongoDB 
+plugin executable. By default the variable is set in **plugin** configuration file *mongodb.conf* and then included in
+the **agent** configuration file *zabbix_agent2.conf*
 
 E.g: 
 You should add the following option to the **plugin** configuration file:
