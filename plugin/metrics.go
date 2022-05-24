@@ -123,5 +123,5 @@ var metrics = metric.MetricSet{
 }
 
 func init() {
-	plugin.RegisterMetrics(&Impl, PluginName, metrics.List()...)
+	plugin.RegisterMetrics(&Impl, Name, metrics.List()...)
 }

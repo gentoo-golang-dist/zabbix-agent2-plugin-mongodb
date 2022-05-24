@@ -27,8 +27,8 @@ import (
 )
 
 const (
-	PluginName = "Mongo"
-
+	Name       = "MongoDB"
+	Version    = 0
 	hkInterval = 10
 )
 
