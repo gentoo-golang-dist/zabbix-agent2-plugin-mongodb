@@ -71,18 +71,10 @@ func handleFlags() {
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
 		case "V", "version":
-			printVersion()
+			comms.PrintVersion(plugin.Name, copyrightMessage(), pluginVersion)
 			os.Exit(0)
 		}
 	})
-}
-
-func printVersion() {
-	fmt.Printf("Zabbix %s plugin \n", plugin.Name)
-	fmt.Printf("Plugin version %d.%d.%d\n", comms.Major, comms.Minor, pluginVersion)
-
-	fmt.Println()
-	fmt.Println(copyrightMessage())
 }
 
 func copyrightMessage() string {
