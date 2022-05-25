@@ -27,6 +27,8 @@ import (
 	"git.zabbix.com/ap/plugin-support/plugin/container"
 )
 
+const pluginVersion = 0
+
 func main() {
 	handleFlags()
 
@@ -77,7 +79,7 @@ func handleFlags() {
 
 func printVersion() {
 	fmt.Printf("Zabbix %s plugin \n", plugin.Name)
-	fmt.Printf("Plugin version %d.%d.%d\n", comms.Major, comms.Minor, plugin.Version)
+	fmt.Printf("Plugin version %d.%d.%d\n", comms.Major, comms.Minor, pluginVersion)
 
 	fmt.Println()
 	fmt.Println(copyrightMessage())

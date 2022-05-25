@@ -28,7 +28,6 @@ import (
 
 const (
 	Name       = "MongoDB"
-	Version    = 0
 	hkInterval = 10
 )
 
