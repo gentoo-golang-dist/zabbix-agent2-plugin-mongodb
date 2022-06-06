@@ -21,7 +21,7 @@ the **agent** configuration file *zabbix_agent2.conf*
 E.g: 
 You should add the following option to the **plugin** configuration file:
 
-    Plugins.Mongo.System.Path=/path/to/executable/mongodb
+    Plugins.MongoDB.System.Path=/path/to/executable/mongodb
 
 Then the config file needs to be included in the main Zabbix agent 2 config file via the
 *Include* command.
@@ -56,11 +56,11 @@ db.createUser({
 ## Configuration
 The Zabbix Agent's configuration file is used to configure plugins.
 
-**Plugins.Mongo.KeepAlive** — Sets a time for waiting before unused connections will be closed.  
+**Plugins.MongoDB.KeepAlive** — Sets a time for waiting before unused connections will be closed.  
 *Default value:* 300 sec.  
 *Limits:* 60-900
 
-**Plugins.Mongo.Timeout** — The amount of time to wait for a server to respond when first connecting and on follow up 
+**Plugins.MongoDB.Timeout** — The amount of time to wait for a server to respond when first connecting and on follow up 
 operations in the session.  
 *Default value:* equals the global Timeout configuration parameter.  
 *Limits:* 1-30
@@ -100,13 +100,13 @@ parameters: Uri, User and Password. It's a bit more secure way to store credenti
 E.g: suppose you have two MongoDB instances: "Prod" and "Test". 
 You should add the following options to the plugin configuration file:   
 
-    Plugins.Mongo.Sessions.Prod.Uri=tcp://192.168.1.1:27017
-    Plugins.Mongo.Sessions.Prod.User=<UserForProd>
-    Plugins.Mongo.Sessions.Prod.Password=<PasswordForProd>
+    Plugins.MongoDB.Sessions.Prod.Uri=tcp://192.168.1.1:27017
+    Plugins.MongoDB.Sessions.Prod.User=<UserForProd>
+    Plugins.MongoDB.Sessions.Prod.Password=<PasswordForProd>
       
-    Plugins.Mongo.Sessions.Test.Uri=tcp://192.168.0.1:27017
-    Plugins.Mongo.Sessions.Test.User=<UserForTest>
-    Plugins.Mongo.Sessions.Test.Password=<PasswordForTest>
+    Plugins.MongoDB.Sessions.Test.Uri=tcp://192.168.0.1:27017
+    Plugins.MongoDB.Sessions.Test.User=<UserForTest>
+    Plugins.MongoDB.Sessions.Test.Password=<PasswordForTest>
         
 Then you will be able to use these names as the 1st parameter (ConnString) in keys instead of URIs, e.g:
 
