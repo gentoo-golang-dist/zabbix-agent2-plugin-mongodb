@@ -6,12 +6,30 @@ congestion, latency, CPU and memory usage. Best for use in conjunction with the 
 [MongoDB template.](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates/app/mongodb)
 You can extend it or create your template for your specific needs. 
 
-## Requirements
-* Zabbix Agent 2
-* Go >= 1.13 (required only to build from the source)
+## Requirementsor newer
+* Zabbix Agent 2 version 6.0.0 or newer
+* Go >= 1.17 (required only to build from the source)
 
 ## Supported versions
-* MongoDB, versions 4.4, 4.2, 4.0 and 3.6
+* MongoDB, versions from 2.6 till 5.3
+
+## Plugin setup
+*Plugins.MongoDB.System.Path* variable needs to be set in Zabbix agent 2 configuration file with the path to the MongoDB
+plugin executable. By default the variable is set in **plugin** configuration file *mongodb.conf* and then included in
+the **agent** configuration file *zabbix_agent2.conf*
+
+E.g: 
+You should add the following option to the **plugin** configuration file:
+
+    Plugins.MongoDB.System.Path=/path/to/executable/mongodb
+
+Then the config file needs to be included in the main Zabbix agent 2 config file via the
+*Include* command.
+
+E.g: 
+You should add the following option to the **agent** configuration file:
+
+    Include=/path/to/config/zabbix_agent2.conf
 
 ## Installation
 Depending on your configuration you need to create a local read-only user in the admin database:  
@@ -38,11 +56,11 @@ db.createUser({
 ## Configuration
 The Zabbix Agent's configuration file is used to configure plugins.
 
-**Plugins.Mongo.KeepAlive** — Sets a time for waiting before unused connections will be closed.  
+**Plugins.MongoDB.KeepAlive** — Sets a time for waiting before unused connections will be closed.  
 *Default value:* 300 sec.  
 *Limits:* 60-900
 
-**Plugins.Mongo.Timeout** — The amount of time to wait for a server to respond when first connecting and on follow up 
+**Plugins.MongoDB.Timeout** — The amount of time to wait for a server to respond when first connecting and on follow up 
 operations in the session.  
 *Default value:* equals the global Timeout configuration parameter.  
 *Limits:* 1-30
@@ -80,15 +98,15 @@ Named sessions allow you to define specific parameters for each MongoDB instance
 parameters: Uri, User and Password. It's a bit more secure way to store credentials compared to item keys or macros.  
 
 E.g: suppose you have two MongoDB instances: "Prod" and "Test". 
-You should add the following options to the agent configuration file:   
+You should add the following options to the plugin configuration file:   
 
-    Plugins.Mongo.Sessions.Prod.Uri=tcp://192.168.1.1:27017
-    Plugins.Mongo.Sessions.Prod.User=<UserForProd>
-    Plugins.Mongo.Sessions.Prod.Password=<PasswordForProd>
+    Plugins.MongoDB.Sessions.Prod.Uri=tcp://192.168.1.1:27017
+    Plugins.MongoDB.Sessions.Prod.User=<UserForProd>
+    Plugins.MongoDB.Sessions.Prod.Password=<PasswordForProd>
       
-    Plugins.Mongo.Sessions.Test.Uri=tcp://192.168.0.1:27017
-    Plugins.Mongo.Sessions.Test.User=<UserForTest>
-    Plugins.Mongo.Sessions.Test.Password=<PasswordForTest>
+    Plugins.MongoDB.Sessions.Test.Uri=tcp://192.168.0.1:27017
+    Plugins.MongoDB.Sessions.Test.User=<UserForTest>
+    Plugins.MongoDB.Sessions.Test.Password=<PasswordForTest>
         
 Then you will be able to use these names as the 1st parameter (ConnString) in keys instead of URIs, e.g:
 
@@ -140,4 +158,4 @@ where the method is run.
 ## Troubleshooting
 The plugin uses Zabbix agent's logs. You can increase debugging level of Zabbix Agent if you need more details about 
 what is happening.   
-Set the DebugLevel configuration option to "5" (extended debugging) in order to turn on verbose log messages for the MGO package.
+Set the DebugLevel configuration option to "5" (extended debugging) in order to turn on verbose log messages.

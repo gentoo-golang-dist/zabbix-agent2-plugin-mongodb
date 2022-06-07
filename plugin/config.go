@@ -1,0 +1,56 @@
+/*
+** Zabbix
+** Copyright 2001-2022 Zabbix SIA
+**
+** Licensed under the Apache License, Version 2.0 (the "License");
+** you may not use this file except in compliance with the License.
+** You may obtain a copy of the License at
+**
+**     http://www.apache.org/licenses/LICENSE-2.0
+**
+** Unless required by applicable law or agreed to in writing, software
+** distributed under the License is distributed on an "AS IS" BASIS,
+** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+** See the License for the specific language governing permissions and
+** limitations under the License.
+**/
+
+package plugin
+
+import (
+	"git.zabbix.com/ap/plugin-support/conf"
+	"git.zabbix.com/ap/plugin-support/plugin"
+)
+
+type PluginOptions struct {
+	plugin.SystemOptions `conf:"optional,name=System"`
+	// Timeout is the amount of time to wait for a server to respond when
+	// first connecting and on follow up operations in the session.
+	Timeout int `conf:"optional,range=1:30"`
+
+	// KeepAlive is a time to wait before unused connections will be closed.
+	KeepAlive int `conf:"optional,range=60:900,default=60"`
+
+	// Sessions stores pre-defined named sets of connections settings.
+	Sessions map[string]conf.Session `conf:"optional"`
+}
+
+// Configure implements the Configurator interface.
+// Initializes configuration structures.
+func (p *Plugin) Configure(global *plugin.GlobalOptions, options interface{}) {
+	if err := conf.Unmarshal(options, &p.options); err != nil {
+		p.Errf("cannot unmarshal configuration options: %s", err)
+	}
+
+	if p.options.Timeout == 0 {
+		p.options.Timeout = global.Timeout
+	}
+}
+
+// Validate implements the Configurator interface.
+// Returns an error if validation of a plugin's configuration is failed.
+func (p *Plugin) Validate(options interface{}) error {
+	var opts PluginOptions
+
+	return conf.Unmarshal(options, &opts)
+}
