@@ -6,7 +6,7 @@ congestion, latency, CPU and memory usage. Best for use in conjunction with the 
 [MongoDB template.](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates/app/mongodb)
 You can extend it or create your template for your specific needs. 
 
-## Requirements or newer
+## Requirements
 * Zabbix Agent 2 version 6.0.0 or newer
 * Go >= 1.17 (required only to build from the source)
 
