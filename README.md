@@ -31,6 +31,11 @@ You should add the following option to the **agent** configuration file:
 
     Include=/path/to/config/zabbix_agent2.conf
 
+## Options
+MongoDB plugin can be executed on it's own with these parameters:
+* *-h*, *--help* displays help message
+* *-V*, *--version* displays the plugin version and license information
+
 ## Installation
 Depending on your configuration you need to create a local read-only user in the admin database:  
 - *STANDALONE*: for each single MongoDB node.
