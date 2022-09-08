@@ -6,7 +6,7 @@ congestion, latency, CPU and memory usage. Best for use in conjunction with the 
 [MongoDB template.](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates/app/mongodb)
 You can extend it or create your template for your specific needs. 
 
-## Requirementsor newer
+## Requirements
 * Zabbix Agent 2 version 6.0.0 or newer
 * Go >= 1.17 (required only to build from the source)
 
@@ -30,6 +30,11 @@ E.g:
 You should add the following option to the **agent** configuration file:
 
     Include=/path/to/config/zabbix_agent2.conf
+
+## Options
+MongoDB plugin can be executed on its own with these parameters:
+* *-h*, *--help* displays help message
+* *-V*, *--version* displays the plugin version and license information
 
 ## Installation
 Depending on your configuration you need to create a local read-only user in the admin database:  
