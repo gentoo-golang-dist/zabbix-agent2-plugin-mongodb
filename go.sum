@@ -2,6 +2,8 @@ git.zabbix.com/ap/plugin-support v0.0.0-20220905111331-7850e1254f61 h1:QKIC7Z9Y9
 git.zabbix.com/ap/plugin-support v0.0.0-20220905111331-7850e1254f61/go.mod h1:R3QzQWgpxlA+ddJNkOhsPTcGOVtrR69WS0hXIsnBurY=
 git.zabbix.com/ap/plugin-support v0.0.0-20220905120509-68acd917edb3 h1:Iqh6OFp9s1UqDkW6w4MmhnuhF8Q78FCRcwjvyzvrVWs=
 git.zabbix.com/ap/plugin-support v0.0.0-20220905120509-68acd917edb3/go.mod h1:R3QzQWgpxlA+ddJNkOhsPTcGOVtrR69WS0hXIsnBurY=
+git.zabbix.com/ap/plugin-support v0.0.0-20220914123752-cff43d2503fe h1:4vshILpg+0caP1T/j2EciLtchWm0rNEgKM3e8kUU3i4=
+git.zabbix.com/ap/plugin-support v0.0.0-20220914123752-cff43d2503fe/go.mod h1:R3QzQWgpxlA+ddJNkOhsPTcGOVtrR69WS0hXIsnBurY=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
