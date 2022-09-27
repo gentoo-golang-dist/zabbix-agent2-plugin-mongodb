@@ -27,9 +27,9 @@ Then the config file needs to be included in the main Zabbix agent 2 config file
 *Include* command.
 
 E.g: 
-You should add the following option to the **agent** configuration file:
+You should add the following option to the **plugin** configuration file:
 
-    Include=/path/to/config/zabbix_agent2.conf
+    Include=/path/to/config/mongodb.conf
 
 ## Options
 MongoDB plugin can be executed on its own with these parameters:
