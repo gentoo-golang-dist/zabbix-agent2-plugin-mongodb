@@ -1,3 +1,9 @@
+Changes for 1.2.0
+
+updated to plugin support library version 1.2
+added Makefile
+
+--------------------------------------------------------------------------------
 Changes for 1.1.0
 
 updated to plugin support library version 1.1
