@@ -22,6 +22,16 @@ import (
 	"git.zabbix.com/ap/plugin-support/plugin"
 )
 
+type Session struct {
+	URI         string `conf:"name=Uri,optional"`
+	Password    string `conf:"optional"`
+	User        string `conf:"optional"`
+	TLSConnect  string `conf:"name=TLSConnect,optional"`
+	TLSCAFile   string `conf:"name=TLSCAFile,optional"`
+	TLSCertFile string `conf:"name=TLSCertFile,optional"`
+	TLSKeyFile  string `conf:"name=TLSKeyFile,optional"`
+}
+
 type PluginOptions struct {
 	plugin.SystemOptions `conf:"optional,name=System"`
 	// Timeout is the amount of time to wait for a server to respond when
@@ -32,7 +42,7 @@ type PluginOptions struct {
 	KeepAlive int `conf:"optional,range=60:900,default=60"`
 
 	// Sessions stores pre-defined named sets of connections settings.
-	Sessions map[string]conf.Session `conf:"optional"`
+	Sessions map[string]Session `conf:"optional"`
 }
 
 // Configure implements the Configurator interface.

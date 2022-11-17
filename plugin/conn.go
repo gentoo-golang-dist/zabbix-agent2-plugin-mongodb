@@ -19,10 +19,12 @@ package plugin
 
 import (
 	"context"
+	"crypto/tls"
 	"sync"
 	"time"
 
 	"git.zabbix.com/ap/mongodb/plugin/handlers"
+	"git.zabbix.com/ap/plugin-support/tlsconfig"
 	"git.zabbix.com/ap/plugin-support/uri"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -234,8 +236,8 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 }
 
 // create creates a new connection with given credentials.
-func (c *ConnManager) create(uri uri.URI) (*MongoConn, error) {
-	client, err := mongo.NewClient(c.createOptions(uri))
+func (c *ConnManager) create(uri uri.URI, details tlsconfig.Details) (*MongoConn, error) {
+	client, err := mongo.NewClient(c.createOptions(uri, details))
 	if err != nil {
 		return nil, err
 	}
@@ -271,7 +273,7 @@ func (c *ConnManager) create(uri uri.URI) (*MongoConn, error) {
 }
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) createOptions(uri uri.URI) *options.ClientOptions {
+func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) *options.ClientOptions {
 	opt := options.Client()
 	if uri.User() != "" {
 		creds := options.Credential{}
@@ -281,12 +283,40 @@ func (c *ConnManager) createOptions(uri uri.URI) *options.ClientOptions {
 		opt = opt.SetAuth(creds)
 	}
 
+	if details.TlsConnect != "" {
+		Impl.Debugf("got here")
+		setTLSConfig(opt, details)
+	}
+
 	opt.SetHosts([]string{uri.Addr()})
 	opt.SetDirect(true)
 	opt.SetConnectTimeout(c.timeout)
 	opt.SetMaxPoolSize(1)
 
 	return opt
+}
+
+func setTLSConfig(opt *options.ClientOptions, details tlsconfig.Details) (err error) {
+	var cfg *tls.Config
+
+	switch details.TlsConnect {
+	case "required":
+		cfg = &tls.Config{InsecureSkipVerify: true}
+	case "verify_ca":
+		cfg, err = tlsconfig.CreateConfig(details, true)
+		if err != nil {
+			return
+		}
+	case "verify_full":
+		cfg, err = tlsconfig.CreateConfig(details, false)
+		if err != nil {
+			return
+		}
+	}
+
+	opt.SetTLSConfig(cfg)
+
+	return nil
 }
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
@@ -304,14 +334,14 @@ func (c *ConnManager) get(uri uri.URI) *MongoConn {
 }
 
 // GetConnection returns an existing connection or creates a new one.
-func (c *ConnManager) GetConnection(uri uri.URI) (conn *MongoConn, err error) {
+func (c *ConnManager) GetConnection(uri uri.URI, details tlsconfig.Details) (conn *MongoConn, err error) {
 	c.Lock()
 	defer c.Unlock()
 
 	conn = c.get(uri)
 
 	if conn == nil {
-		conn, err = c.create(uri)
+		conn, err = c.create(uri, details)
 	}
 
 	return
