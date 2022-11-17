@@ -237,7 +237,12 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 
 // create creates a new connection with given credentials.
 func (c *ConnManager) create(uri uri.URI, details tlsconfig.Details) (*MongoConn, error) {
-	client, err := mongo.NewClient(c.createOptions(uri, details))
+	opt, err := c.createOptions(uri, details)
+	if err != nil {
+		return nil, err
+	}
+
+	client, err := mongo.NewClient(opt)
 	if err != nil {
 		return nil, err
 	}
@@ -273,7 +278,7 @@ func (c *ConnManager) create(uri uri.URI, details tlsconfig.Details) (*MongoConn
 }
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) *options.ClientOptions {
+func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) (*options.ClientOptions, error) {
 	opt := options.Client()
 	if uri.User() != "" {
 		creds := options.Credential{}
@@ -284,8 +289,10 @@ func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) *opt
 	}
 
 	if details.TlsConnect != "" {
-		Impl.Debugf("got here")
-		setTLSConfig(opt, details)
+		err := setTLSConfig(opt, details)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	opt.SetHosts([]string{uri.Addr()})
@@ -293,7 +300,7 @@ func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) *opt
 	opt.SetConnectTimeout(c.timeout)
 	opt.SetMaxPoolSize(1)
 
-	return opt
+	return opt, nil
 }
 
 func setTLSConfig(opt *options.ClientOptions, details tlsconfig.Details) (err error) {
