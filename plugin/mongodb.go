@@ -52,15 +52,11 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 		return nil, err
 	}
 
-	p.Errf("params: %+v", params)
-
 	details, err := tlsconfig.CreateDetails(params["sessionName"], params["TLSConnect"],
 		params["TLSCAFile"], params["TLSCertFile"], params["TLSKeyFile"], params["URI"])
 	if err != nil {
 		return nil, zbxerr.ErrorInvalidConfiguration.Wrap(err)
 	}
-
-	p.Errf("details: %+v", details)
 
 	handleMetric := getHandlerFunc(key)
 	if handleMetric == nil {
@@ -72,6 +68,8 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 		// Special logic of processing connection errors should be used if mongodb.ping is requested
 		// because it must return pingFailed if any error occurred.
 		if key == keyPing {
+			p.Debugf(err.Error())
+
 			return handlers.PingFailed, nil
 		}
 
