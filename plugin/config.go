@@ -18,9 +18,19 @@
 package plugin
 
 import (
+	"fmt"
+
 	"git.zabbix.com/ap/plugin-support/conf"
 	"git.zabbix.com/ap/plugin-support/plugin"
 )
+
+const (
+	req     = "required"
+	reqCa   = "verify_ca"
+	reqFull = "verify_full"
+)
+
+var validTLSOptions = []string{req, reqCa, reqFull}
 
 type Session struct {
 	URI         string `conf:"name=Uri,optional"`
@@ -62,5 +72,26 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options interface{}) {
 func (p *Plugin) Validate(options interface{}) error {
 	var opts PluginOptions
 
-	return conf.Unmarshal(options, &opts)
+	err := conf.Unmarshal(options, &opts)
+	if err != nil {
+		return err
+	}
+
+	for _, s := range opts.Sessions {
+		if !contains(validTLSOptions, s.TLSConnect) {
+			return fmt.Errorf("incorrect tls connection type %s", s.TLSConnect)
+		}
+	}
+
+	return nil
+}
+
+func contains(s []string, e string) bool {
+	for _, v := range s {
+		if v == e {
+			return true
+		}
+	}
+
+	return false
 }
