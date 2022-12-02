@@ -25,12 +25,13 @@ import (
 )
 
 const (
+	empty   = ""
 	req     = "required"
 	reqCa   = "verify_ca"
 	reqFull = "verify_full"
 )
 
-var validTLSOptions = []string{req, reqCa, reqFull}
+var validTLSOptions = []string{empty, req, reqCa, reqFull}
 
 type Session struct {
 	URI         string `conf:"name=Uri,optional"`
