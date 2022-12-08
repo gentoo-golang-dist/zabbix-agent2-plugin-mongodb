@@ -70,6 +70,21 @@ operations in the session.
 *Default value:* equals the global Timeout configuration parameter.  
 *Limits:* 1-30
 
+Plugins.MongoDB.Sessions.<session_name>.TLSConnect — Encryption type for MongoDB connection. 
+"*" should be replaced with a session name. 
+*Default value:* empty
+Accepted values: required, verify_ca, verify_full
+
+Plugins.MongoDB.Sessions.<session_name>.TLSCAFile — Full pathname of a file containing the 
+top-level CA(s) certificates for MongoDB 
+*Default value:* empty
+
+Plugins.MongoDB.Sessions.<session_name>.TLSCertFile — Full pathname of a file containing the MongoDB certificate or certificate chain. 
+*Default value:* empty
+
+Plugins.MongoDB.Sessions.*.TLSKeyFile — Full pathname of a file containing the MongoDB private key. 
+*Default value:* empty
+
 ### Configuring connection
 A connection can be configured using either keys' parameters or named sessions.     
 
@@ -99,8 +114,10 @@ ConnString will be treated as a URI if no session with the given name found.
 If you use ConnString as a session name, just skip the rest of the connection parameters.  
  
 #### Using named sessions
-Named sessions allow you to define specific parameters for each MongoDB instance. Currently, there are only three supported 
-parameters: Uri, User and Password. It's a bit more secure way to store credentials compared to item keys or macros.  
+Named sessions allow you to define specific parameters for each MongoDB instance. 
+Currently, these are the supported parameters: Uri, User, Password, TLSConnect, TLSCAFile,
+TLSCertFile and TLSKeyFile.
+It's a bit more secure way to store credentials compared to item keys or macros.  
 
 E.g: suppose you have two MongoDB instances: "Prod" and "Test". 
 You should add the following options to the plugin configuration file:   
@@ -108,10 +125,18 @@ You should add the following options to the plugin configuration file:
     Plugins.MongoDB.Sessions.Prod.Uri=tcp://192.168.1.1:27017
     Plugins.MongoDB.Sessions.Prod.User=<UserForProd>
     Plugins.MongoDB.Sessions.Prod.Password=<PasswordForProd>
-      
+    Plugins.MongoDB.Sessions.Prod.TLSConnect=verify_full
+    Plugins.MongoDB.Sessions.Prod.TLSCAFile=/path/to/ca_file
+    Plugins.MongoDB.Sessions.Prod.TLSCertFile=/path/to/cert_file
+    Plugins.MongoDB.Sessions.Prod.TLSKeyFile=/path/to/key_file
+
     Plugins.MongoDB.Sessions.Test.Uri=tcp://192.168.0.1:27017
     Plugins.MongoDB.Sessions.Test.User=<UserForTest>
     Plugins.MongoDB.Sessions.Test.Password=<PasswordForTest>
+    Plugins.MongoDB.Sessions.Test.TLSConnect=verify_ca
+    Plugins.MongoDB.Sessions.Test.TLSCAFile=/path/to/ca_file
+    Plugins.MongoDB.Sessions.Test.TLSCertFile=/path/to/cert_file
+    Plugins.MongoDB.Sessions.Test.TLSKeyFile=/path/to/key_file
         
 Then you will be able to use these names as the 1st parameter (ConnString) in keys instead of URIs, e.g:
 
