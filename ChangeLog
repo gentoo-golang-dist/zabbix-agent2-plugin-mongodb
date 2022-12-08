@@ -1,3 +1,8 @@
+Changes for 1.2.1
+
+added TLS support
+
+--------------------------------------------------------------------------------
 Changes for 1.2.0
 
 updated to plugin support library version 1.2
