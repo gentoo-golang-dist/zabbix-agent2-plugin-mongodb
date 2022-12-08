@@ -70,19 +70,19 @@ operations in the session.
 *Default value:* equals the global Timeout configuration parameter.  
 *Limits:* 1-30
 
-Plugins.MongoDB.Sessions.<session_name>.TLSConnect — Encryption type for MongoDB connection. 
+**Plugins.MongoDB.Sessions.<session_name>.TLSConnect** — Encryption type for MongoDB connection. 
 "*" should be replaced with a session name. 
 *Default value:* empty
 Accepted values: required, verify_ca, verify_full
 
-Plugins.MongoDB.Sessions.<session_name>.TLSCAFile — Full pathname of a file containing the 
+**Plugins.MongoDB.Sessions.<session_name>.TLSCAFile** — Full pathname of a file containing the 
 top-level CA(s) certificates for MongoDB 
 *Default value:* empty
 
-Plugins.MongoDB.Sessions.<session_name>.TLSCertFile — Full pathname of a file containing the MongoDB certificate or certificate chain. 
+**Plugins.MongoDB.Sessions.<session_name>.TLSCertFile** — Full pathname of a file containing the MongoDB certificate or certificate chain. 
 *Default value:* empty
 
-Plugins.MongoDB.Sessions.*.TLSKeyFile — Full pathname of a file containing the MongoDB private key. 
+**Plugins.MongoDB.Sessions.*.TLSKeyFile** — Full pathname of a file containing the MongoDB private key. 
 *Default value:* empty
 
 ### Configuring connection
