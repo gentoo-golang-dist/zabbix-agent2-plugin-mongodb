@@ -27,7 +27,7 @@ import (
 	"git.zabbix.com/ap/plugin-support/plugin/container"
 )
 
-const pluginVersion = 0
+const pluginVersion = 1
 
 func main() {
 	handleFlags()
