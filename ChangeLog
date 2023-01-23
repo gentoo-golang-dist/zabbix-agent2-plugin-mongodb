@@ -1,5 +1,6 @@
 Changes for 6.4.0beta6
 
+switched to Zabbix versioning
 added TLS support
 
 --------------------------------------------------------------------------------
