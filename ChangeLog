@@ -10,19 +10,19 @@ Changes for 6.2.7
 --------------------------------------------------------------------------------
 Changes for 6.2.7rc1
 
-switched to Zabbix versioning
-added TLS support
+[ZBXNEXT-826] switched to Zabbix versioning (yurii)
+[ZBXNEXT-6942] added TLS support (esneiders)
 
 --------------------------------------------------------------------------------
 Changes for 1.2.0
 
-updated to plugin support library version 1.2
-added Makefile
+[ZBXNEXT-826] updated to plugin support library version 1.2 (yurii)
+[ZBXNEXT-826] added Makefile (yurii)
 
 --------------------------------------------------------------------------------
 Changes for 1.1.0
 
-updated to plugin support library version 1.1
+[ZBXNEXT-826] updated to plugin support library version 1.1 (yurii)
 
 --------------------------------------------------------------------------------
 Changes for 1.0.0
