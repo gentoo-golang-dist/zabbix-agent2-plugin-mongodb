@@ -1,6 +1,6 @@
 /*
 ** Zabbix
-** Copyright 2001-2022 Zabbix SIA
+** Copyright 2001-2023 Zabbix SIA
 **
 ** Licensed under the Apache License, Version 2.0 (the "License");
 ** you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ import (
 )
 
 // ConnPoolStatsHandler
-//https://docs.mongodb.com/manual/reference/command/connPoolStats/#dbcmd.connPoolStats
+// https://docs.mongodb.com/manual/reference/command/connPoolStats/#dbcmd.connPoolStats
 func ConnPoolStatsHandler(s Session, params map[string]string) (interface{}, error) {
 	connPoolStats := &bson.M{}
 	err := s.DB("test").Run(
