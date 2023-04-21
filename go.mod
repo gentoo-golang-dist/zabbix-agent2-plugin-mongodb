@@ -3,7 +3,7 @@ module git.zabbix.com/ap/mongodb
 go 1.17
 
 require (
-	git.zabbix.com/ap/plugin-support v1.2.2-0.20230418090847-15954c22fe83
+	git.zabbix.com/ap/plugin-support v1.2.2-0.20230418085544-33810ba25ccc
 	go.mongodb.org/mongo-driver v1.7.6
 )
 
