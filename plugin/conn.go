@@ -298,6 +298,7 @@ func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) (*op
 	opt.SetHosts([]string{uri.Addr()})
 	opt.SetDirect(true)
 	opt.SetConnectTimeout(c.timeout)
+	opt.SetServerSelectionTimeout(c.timeout)
 	opt.SetMaxPoolSize(1)
 
 	return opt, nil
