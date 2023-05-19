@@ -1,13 +1,7 @@
-git.zabbix.com/ap/plugin-support v1.2.2-0.20221229105226-e7e46bf69288 h1:o53qGcOkSU7Fz8wfCUAncOLvpUISE74zGs8Pk81Z908=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20221229105226-e7e46bf69288/go.mod h1:hBZQJDWXEBg2DpEIGzQD8R9xrvfdwveqLlJgDRVagHk=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230119152032-dcd85a2c1b4b h1:xILmVUgStXXpKuq9qD7pdx521D7eIIF6FUFIV18Ewu8=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230119152032-dcd85a2c1b4b/go.mod h1:hBZQJDWXEBg2DpEIGzQD8R9xrvfdwveqLlJgDRVagHk=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230123113819-fed2d1600b4d h1:GD10vTEM6N0kVuRycYN8IadXDG2Ogbf7bsv0OH39gRU=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230123113819-fed2d1600b4d/go.mod h1:hBZQJDWXEBg2DpEIGzQD8R9xrvfdwveqLlJgDRVagHk=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230328073000-225959e60734 h1:J4fJc0z1m12QEHtBtQUuhsii5FURgk7j2JIeGCa4CAY=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230328073000-225959e60734/go.mod h1:hBZQJDWXEBg2DpEIGzQD8R9xrvfdwveqLlJgDRVagHk=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230425081451-9e40ea6472c9 h1:4WPvhgmyLS9S+C1VTIwPBg4qVJVCi67ZWpYh7+3qwEk=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230425081451-9e40ea6472c9/go.mod h1:hBZQJDWXEBg2DpEIGzQD8R9xrvfdwveqLlJgDRVagHk=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230425092022-b4a7edfab4c2 h1:w/O1BmUBFA+c0Jp0Dt6p4Fhhj8Vkn+xeu+ujXKseSyI=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230425092022-b4a7edfab4c2/go.mod h1:hBZQJDWXEBg2DpEIGzQD8R9xrvfdwveqLlJgDRVagHk=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230503081512-807451be1062 h1:Yf0Q561O8Djbzw1fScKU9LKJCc3wxnH8rIzuNjTjMr0=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230503081512-807451be1062/go.mod h1:hBZQJDWXEBg2DpEIGzQD8R9xrvfdwveqLlJgDRVagHk=
 github.com/Microsoft/go-winio v0.6.0 h1:slsWYD/zyx7lCXoZVlvQrj0hPTM1HI4+v1sIda2yDvg=
 github.com/Microsoft/go-winio v0.6.0/go.mod h1:cTAf44im0RAYeL23bpB+fzCyDH2MJiz2BO69KH/soAE=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
