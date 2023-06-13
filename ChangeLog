@@ -1,17 +1,55 @@
-Changes for 1.2.1
+Changes for 6.0.18
 
-added TLS support
+6.0.18rc1 was released as 6.0.18 without any changes
+
+-------------------------------------------------------------------------------
+Changes for 6.0.18rc1
+
+[ZBX-22689] added server selection timeout (esneiders)
+[ZBX-21886] added support for compiling under windows with official file properties (MVekslers)
+
+-------------------------------------------------------------------------------
+Changes for 6.0.17
+
+[ZBXNEXT-8330] updated with support for defaults (esneiders)
+[ZBX-22373] updated go.mod/sum to allow mixing session and key parameter for Zabbix agent 2 items (esneiders)
+
+-------------------------------------------------------------------------------
+Changes for 6.0.16
+
+[ZBXNEXT-826] updated copyright year to 2023 (mprihodko)
+
+-------------------------------------------------------------------------------
+Changes for 6.0.15
+
+6.0.14 was released as 6.0.15 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 6.0.14
+
+6.0.13 was released as 6.0.14 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 6.0.13
+
+6.0.13rc1 was released as 6.0.13 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 6.0.13rc1
+
+[ZBXNEXT-826] switched to Zabbix versioning (yurii)
+[ZBXNEXT-6942] added TLS support (esneiders)
 
 --------------------------------------------------------------------------------
 Changes for 1.2.0
 
-updated to plugin support library version 1.2
-added Makefile
+[ZBXNEXT-826] updated to plugin support library version 1.2 (yurii)
+[ZBXNEXT-826] added Makefile (yurii)
 
 --------------------------------------------------------------------------------
 Changes for 1.1.0
 
-updated to plugin support library version 1.1
+[ZBXNEXT-826] updated to plugin support library version 1.1 (yurii)
 
 --------------------------------------------------------------------------------
 Changes for 1.0.0

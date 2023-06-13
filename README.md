@@ -89,7 +89,6 @@ top-level CA(s) certificates for MongoDB.
 A connection can be configured using either keys' parameters or named sessions.     
 
 *Notes*:  
-* It is not possible to mix configuration using named sessions and keys' parameters simultaneously.
 * You can leave any connection parameter empty, a default hard-coded value will be used in such case: 
   localhost:27017 without authentication.
 * Embedded URI credentials (userinfo) are forbidden and will be ignored. 
