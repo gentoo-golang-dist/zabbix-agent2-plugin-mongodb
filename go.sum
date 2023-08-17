@@ -1,5 +1,7 @@
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230817092105-257746a62ac2 h1:59Xc/oVARHhRXEQgz4MgoeJz4o0DB+y3nP+Yxe16w4I=
-git.zabbix.com/ap/plugin-support v1.2.2-0.20230817092105-257746a62ac2/go.mod h1:B+HpVBZbBMBttTFc0NuChmMkWepNj7yFPCefmggo+0U=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230711081730-0e0701a3f3b7 h1:6EYJbgcIGQWyCciU/+twexRk1M+UaRmae5i9uyBf3qs=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230711081730-0e0701a3f3b7/go.mod h1:F82aoIfLotyv5ExPLCnbUXklH89O6iS1jeU1Kh3lYGs=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230807065716-9dd53c7b7c4a h1:AOA9A1kINBGsJEHs571aVgkC8XcmtRSpRATzG0MHg+A=
+git.zabbix.com/ap/plugin-support v1.2.2-0.20230807065716-9dd53c7b7c4a/go.mod h1:B+HpVBZbBMBttTFc0NuChmMkWepNj7yFPCefmggo+0U=
 github.com/Microsoft/go-winio v0.6.0 h1:slsWYD/zyx7lCXoZVlvQrj0hPTM1HI4+v1sIda2yDvg=
 github.com/Microsoft/go-winio v0.6.0/go.mod h1:cTAf44im0RAYeL23bpB+fzCyDH2MJiz2BO69KH/soAE=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
