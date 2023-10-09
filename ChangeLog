@@ -1,8 +1,16 @@
+Changes for ***
+
+New features:
+
+Bug fixes:
+
+--------------------------------------------------------------------------------
 Changes for 7.0.0alpha7
 
 New features:
 
 Bug fixes:
+[ZBX-22735] updated plugin support version (rzvejs)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.0alpha6
@@ -61,4 +69,3 @@ Changes for 1.0.0
 initial release
 
 --------------------------------------------------------------------------------
-
