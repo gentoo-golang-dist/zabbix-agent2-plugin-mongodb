@@ -5,12 +5,22 @@ New features:
 Bug fixes:
 
 --------------------------------------------------------------------------------
-Changes for 7.0.0alpha6
+Changes for 7.0.0alpha7
 
 New features:
-[ZBX-22735] updated plugin support version (rzvejs)
 
 Bug fixes:
+[ZBX-22735] updated plugin support version (rzvejs)
+
+--------------------------------------------------------------------------------
+Changes for 7.0.0alpha6
+
+7.0.0alpha6 released without any changes
+
+--------------------------------------------------------------------------------
+Changes for 7.0.0alpha5
+
+7.0.0alpha5 released without any changes
 
 --------------------------------------------------------------------------------
 Changes for 7.0.0alpha4
