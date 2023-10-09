@@ -3,7 +3,7 @@ module git.zabbix.com/ap/mongodb
 go 1.19
 
 require (
-	git.zabbix.com/ap/plugin-support v1.2.2-0.20231218090007-91d818d1e909
+	git.zabbix.com/ap/plugin-support v1.2.2-0.20231220101420-4c205c98f34c
 	github.com/google/go-cmp v0.6.0
 	go.mongodb.org/mongo-driver v1.7.6
 )
