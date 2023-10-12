@@ -19,7 +19,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"time"
 
@@ -55,10 +54,6 @@ func OplogStatsHandler(s Session, _ map[string]string) (interface{}, error) {
 	for _, collection := range []string{oplogReplicaSet, oplogMasterSlave} {
 		firstTs, lastTs, err = getTS(collection, localDb, findOptions)
 		if err != nil {
-			if errors.As(err, &errNotFound) {
-				continue
-			}
-
 			return nil, err
 		}
 
@@ -94,10 +89,6 @@ func getOplogStats(db Database, collection string, opt *options.FindOneOptions) 
 
 	err = db.C(collection).FindOne(oplogQuery, opt).GetSingle(&result)
 	if err != nil {
-		if errors.As(err, &errNotFound) {
-			return
-		}
-
 		return out, zbxerr.ErrorCannotFetchData.Wrap(fmt.Errorf("failed to decode result: %w", err))
 	}
 

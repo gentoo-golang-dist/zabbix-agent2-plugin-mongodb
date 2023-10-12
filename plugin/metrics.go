@@ -42,6 +42,7 @@ var metricHandlers = map[string]handlerFunc{
 	keyReplSetStatus:        handlers.ReplSetStatusHandler,
 	keyServerStatus:         handlers.ServerStatusHandler,
 	keyShardsDiscovery:      handlers.ShardsDiscoveryHandler,
+	keyVersion:              handlers.VersionHandler,
 }
 
 // getHandlerFunc returns a handlerFunc related to a given key.
@@ -64,6 +65,7 @@ const (
 	keyReplSetStatus        = "mongodb.rs.status"
 	keyServerStatus         = "mongodb.server.status"
 	keyShardsDiscovery      = "mongodb.sh.discovery"
+	keyVersion              = "mongodb.version"
 )
 
 var (
@@ -81,95 +83,146 @@ var (
 )
 
 var metrics = metric.MetricSet{
-	keyConfigDiscovery: metric.New("Returns a list of discovered config servers.",
+	keyConfigDiscovery: metric.New(
+		"Returns a list of discovered config servers.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyCollectionStats: metric.New("Returns a variety of storage statistics for a given collection.",
+	keyCollectionStats: metric.New(
+		"Returns a variety of storage statistics for a given collection.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword, paramDatabase, paramCollection,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyCollectionsDiscovery: metric.New("Returns a list of discovered collections.",
+	keyCollectionsDiscovery: metric.New(
+		"Returns a list of discovered collections.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyCollectionsUsage: metric.New("Returns usage statistics for collections.",
+	keyCollectionsUsage: metric.New(
+		"Returns usage statistics for collections.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyConnPoolStats: metric.New("Returns information regarding the open outgoing connections from the "+
-		"current database instance to other members of the sharded cluster or replica set.",
+	keyConnPoolStats: metric.New(
+		"Returns information regarding the open outgoing connections from the "+
+			"current database instance to other members of the sharded cluster or replica set.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyDatabaseStats: metric.New("Returns statistics reflecting a given database system’s state.",
+	keyDatabaseStats: metric.New(
+		"Returns statistics reflecting a given database system’s state.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword, paramDatabase,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyDatabasesDiscovery: metric.New("Returns a list of discovered databases.",
+	keyDatabasesDiscovery: metric.New(
+		"Returns a list of discovered databases.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyJumboChunks: metric.New("Returns count of jumbo chunks.",
+	keyJumboChunks: metric.New(
+		"Returns count of jumbo chunks.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyOplogStats: metric.New("Returns a status of the replica set, using data polled from the oplog.",
+	keyOplogStats: metric.New(
+		"Returns a status of the replica set, using data polled from the oplog.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyPing: metric.New("Test if connection is alive or not.",
+	keyPing: metric.New(
+		"Test if connection is alive or not.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyReplSetConfig: metric.New("Returns a current configuration of the replica set.",
+	keyReplSetConfig: metric.New(
+		"Returns a current configuration of the replica set.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyReplSetStatus: metric.New("Returns a replica set status from the point of view of the member "+
-		"where the method is run.",
+	keyReplSetStatus: metric.New(
+		"Returns a replica set status from the point of view of the member "+
+			"where the method is run.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyServerStatus: metric.New("Returns a database’s state.",
+	keyServerStatus: metric.New(
+		"Returns a database’s state.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
 
-	keyShardsDiscovery: metric.New("Returns a list of discovered shards present in the cluster.",
+	keyShardsDiscovery: metric.New(
+		"Returns a list of discovered shards present in the cluster.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		}, false),
+		},
+		false,
+	),
+
+	keyVersion: metric.New(
+		"Returns database version.",
+		[]*metric.Param{
+			paramURI, paramUser, paramPassword,
+			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+		},
+		false,
+	),
 }
 
 func init() {
-    err := plugin.RegisterMetrics(&Impl, Name, metrics.List()...)
-    if err != nil {
-        panic(err)
-    }
+	err := plugin.RegisterMetrics(&Impl, Name, metrics.List()...)
+	if err != nil {
+		panic(err)
+	}
 }

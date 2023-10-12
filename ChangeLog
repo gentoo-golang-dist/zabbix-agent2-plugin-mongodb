@@ -1,6 +1,7 @@
 Changes for 6.0.23rc1
 
 New features:
+[ZBXNEXT-8707] added mongodb.version metric (rzvejs)
 
 Bug fixes:
 [ZBX-22735] updated plugin support (rzvejs)
@@ -105,4 +106,3 @@ Changes for 1.0.0
 initial release
 
 --------------------------------------------------------------------------------
-
