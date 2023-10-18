@@ -28,10 +28,10 @@ import (
 type handlerFunc func(s handlers.Session, params map[string]string) (res interface{}, err error)
 
 var metricHandlers = map[string]handlerFunc{
-	keyConfigDiscovery:      handlers.ConfigDiscoveryHandler,
 	keyCollectionStats:      handlers.CollectionStatsHandler,
 	keyCollectionsDiscovery: handlers.CollectionsDiscoveryHandler,
 	keyCollectionsUsage:     handlers.CollectionsUsageHandler,
+	keyConfigDiscovery:      handlers.ConfigDiscoveryHandler,
 	keyConnPoolStats:        handlers.ConnPoolStatsHandler,
 	keyDatabaseStats:        handlers.DatabaseStatsHandler,
 	keyDatabasesDiscovery:   handlers.DatabasesDiscoveryHandler,
@@ -51,10 +51,10 @@ func getHandlerFunc(key string) handlerFunc {
 }
 
 const (
-	keyConfigDiscovery      = "mongodb.cfg.discovery"
 	keyCollectionStats      = "mongodb.collection.stats"
 	keyCollectionsDiscovery = "mongodb.collections.discovery"
 	keyCollectionsUsage     = "mongodb.collections.usage"
+	keyConfigDiscovery      = "mongodb.cfg.discovery"
 	keyConnPoolStats        = "mongodb.connpool.stats"
 	keyDatabaseStats        = "mongodb.db.stats"
 	keyDatabasesDiscovery   = "mongodb.db.discovery"
@@ -83,14 +83,6 @@ var (
 )
 
 var metrics = metric.MetricSet{
-	keyConfigDiscovery: metric.New(
-		"Returns a list of discovered config servers.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
-		false,
-	),
-
 	keyCollectionStats: metric.New(
 		"Returns a variety of storage statistics for a given collection.",
 		[]*metric.Param{
@@ -114,6 +106,14 @@ var metrics = metric.MetricSet{
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
 			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+		},
+		false,
+	),
+
+    keyConfigDiscovery: metric.New(
+		"Returns a list of discovered config servers.",
+		[]*metric.Param{
+			paramURI, paramUser, paramPassword, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),

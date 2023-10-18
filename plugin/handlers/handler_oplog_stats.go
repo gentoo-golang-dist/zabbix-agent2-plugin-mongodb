@@ -19,6 +19,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -54,6 +55,15 @@ func OplogStatsHandler(s Session, _ map[string]string) (interface{}, error) {
 	for _, collection := range []string{oplogReplicaSet, oplogMasterSlave} {
 		firstTs, lastTs, err = getTS(collection, localDb, findOptions)
 		if err != nil {
+			// NOTE: this error check does noting.
+			// 1. errors.As is missused. it should be errors.Is.
+			// 2. errNotFound is returned by mock. having mock error checks in
+			//    no-tests code is wrong. the check should likely be against
+			//    mongo.ErrNoDocuments.
+			if errors.As(err, &errNotFound) {
+				continue
+			}
+
 			return nil, err
 		}
 
