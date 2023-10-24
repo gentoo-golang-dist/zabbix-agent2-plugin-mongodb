@@ -4,6 +4,7 @@ go 1.19
 
 require (
 	git.zabbix.com/ap/plugin-support v1.2.2-0.20231017084106-a7a9dc3e4609
+	github.com/google/go-cmp v0.5.2
 	go.mongodb.org/mongo-driver v1.7.6
 )
 

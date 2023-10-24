@@ -2,6 +2,7 @@ Changes for 6.0.23rc1
 
 Bug fixes:
 [ZBX-22735] updated plugin support (rzvejs)
+[ZBX-23569] fixed oplog metric error handling and unit test (rzvejs)
 
 --------------------------------------------------------------------------------
 Changes for 6.0.22
