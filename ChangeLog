@@ -8,6 +8,7 @@ Bug fixes:
 Changes for 7.0.0alpha7
 
 Bug fixes:
+[ZBX-23599] fix windows properties build (rzvejs)
 [ZBX-22532] update flag handling to use common function from plugin-support (rzvejs)
 [ZBX-22735] updated plugin support version (rzvejs)
 
