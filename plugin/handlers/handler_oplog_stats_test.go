@@ -28,8 +28,6 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-var counter int
-
 func Test_oplogStatsHandler(t *testing.T) {
 	t.Parallel()
 
@@ -59,7 +57,7 @@ func Test_oplogStatsHandler(t *testing.T) {
 	}
 
 	tests := []struct {
-		name string
+		name    string
 		fields  fields
 		want    interface{}
 		wantErr bool

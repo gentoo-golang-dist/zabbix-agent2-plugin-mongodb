@@ -48,7 +48,7 @@ func OplogStatsHandler(s Session, _ map[string]string) (any, error) {
 		firstTs, lastTs, err = getTS(collection, localDb, findOptions)
 		if err != nil {
 			if !errors.Is(err, mongo.ErrNoDocuments) {
-				return nil, err
+				return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 			}
 
 			continue
