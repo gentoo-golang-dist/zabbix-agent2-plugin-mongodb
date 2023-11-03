@@ -55,6 +55,11 @@ func OplogStatsHandler(s Session, _ map[string]string) (interface{}, error) {
 	for _, collection := range []string{oplogReplicaSet, oplogMasterSlave} {
 		firstTs, lastTs, err = getTS(collection, localDb, findOptions)
 		if err != nil {
+			// NOTE: this error check does noting.
+			// 1. errors.As is missused. it should be errors.Is.
+			// 2. errNotFound is returned by mock. having mock error checks in
+			//    no-tests code is wrong. the check should likely be against
+			//    mongo.ErrNoDocuments.
 			if errors.As(err, &errNotFound) {
 				continue
 			}
@@ -94,10 +99,6 @@ func getOplogStats(db Database, collection string, opt *options.FindOneOptions) 
 
 	err = db.C(collection).FindOne(oplogQuery, opt).GetSingle(&result)
 	if err != nil {
-		if errors.As(err, &errNotFound) {
-			return
-		}
-
 		return out, zbxerr.ErrorCannotFetchData.Wrap(fmt.Errorf("failed to decode result: %w", err))
 	}
 

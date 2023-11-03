@@ -1,6 +1,7 @@
 Changes for 6.0.24rc1
 
 New features:
+[ZBXNEXT-8707] added mongodb.version metric (rzvejs)
 
 Bug fixes:
 
@@ -115,4 +116,3 @@ Changes for 1.0.0
 initial release
 
 --------------------------------------------------------------------------------
-
