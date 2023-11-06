@@ -24,8 +24,28 @@ import (
 	"git.zabbix.com/ap/plugin-support/uri"
 )
 
-// handlerFunc defines an interface must be implemented by handlers.
-type handlerFunc func(s handlers.Session, params map[string]string) (res interface{}, err error)
+const (
+	keyConfigDiscovery      = "mongodb.cfg.discovery"
+	keyCollectionStats      = "mongodb.collection.stats"
+	keyCollectionsDiscovery = "mongodb.collections.discovery"
+	keyCollectionsUsage     = "mongodb.collections.usage"
+	keyConnPoolStats        = "mongodb.connpool.stats"
+	keyDatabaseStats        = "mongodb.db.stats"
+	keyDatabasesDiscovery   = "mongodb.db.discovery"
+	keyJumboChunks          = "mongodb.jumbo_chunks.count"
+	keyOplogStats           = "mongodb.oplog.stats"
+	keyPing                 = "mongodb.ping"
+	keyReplSetConfig        = "mongodb.rs.config"
+	keyReplSetStatus        = "mongodb.rs.status"
+	keyServerStatus         = "mongodb.server.status"
+	keyShardsDiscovery      = "mongodb.sh.discovery"
+
+	uriParam        = "URI"
+	tlsConnectParam = "TLSConnect"
+	tlsCAParam      = "TLSCAFile"
+	tlsCertParam    = "TLSCertFile"
+	tlsKeyParam     = "TLSKeyFile"
+)
 
 var metricHandlers = map[string]handlerFunc{
 	keyConfigDiscovery:      handlers.ConfigDiscoveryHandler,
@@ -44,40 +64,18 @@ var metricHandlers = map[string]handlerFunc{
 	keyShardsDiscovery:      handlers.ShardsDiscoveryHandler,
 }
 
-// getHandlerFunc returns a handlerFunc related to a given key.
-func getHandlerFunc(key string) handlerFunc {
-	return metricHandlers[key]
-}
-
-const (
-	keyConfigDiscovery      = "mongodb.cfg.discovery"
-	keyCollectionStats      = "mongodb.collection.stats"
-	keyCollectionsDiscovery = "mongodb.collections.discovery"
-	keyCollectionsUsage     = "mongodb.collections.usage"
-	keyConnPoolStats        = "mongodb.connpool.stats"
-	keyDatabaseStats        = "mongodb.db.stats"
-	keyDatabasesDiscovery   = "mongodb.db.discovery"
-	keyJumboChunks          = "mongodb.jumbo_chunks.count"
-	keyOplogStats           = "mongodb.oplog.stats"
-	keyPing                 = "mongodb.ping"
-	keyReplSetConfig        = "mongodb.rs.config"
-	keyReplSetStatus        = "mongodb.rs.status"
-	keyServerStatus         = "mongodb.server.status"
-	keyShardsDiscovery      = "mongodb.sh.discovery"
-)
-
 var (
-	paramURI = metric.NewConnParam("URI", "URI to connect or session name.").
+	paramURI = metric.NewConnParam(uriParam, "URI to connect or session name.").
 			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).WithSession().
 			WithValidator(uri.URIValidator{Defaults: handlers.UriDefaults, AllowedSchemes: []string{"tcp"}})
 	paramUser        = metric.NewConnParam("User", "MongoDB user.")
 	paramPassword    = metric.NewConnParam("Password", "User's password.")
 	paramDatabase    = metric.NewParam("Database", "Database name.").WithDefault("admin")
 	paramCollection  = metric.NewParam("Collection", "Collection name.").SetRequired()
-	paramTLSConnect  = metric.NewSessionOnlyParam("TLSConnect", "DB connection encryption type.").WithDefault("")
-	paramTLSCaFile   = metric.NewSessionOnlyParam("TLSCAFile", "TLS ca file path.").WithDefault("")
-	paramTLSCertFile = metric.NewSessionOnlyParam("TLSCertFile", "TLS cert file path.").WithDefault("")
-	paramTLSKeyFile  = metric.NewSessionOnlyParam("TLSKeyFile", "TLS key file path.").WithDefault("")
+	paramTLSConnect  = metric.NewSessionOnlyParam(tlsConnectParam, "DB connection encryption type.").WithDefault("")
+	paramTLSCaFile   = metric.NewSessionOnlyParam(tlsCAParam, "TLS ca file path.").WithDefault("")
+	paramTLSCertFile = metric.NewSessionOnlyParam(tlsCertParam, "TLS cert file path.").WithDefault("")
+	paramTLSKeyFile  = metric.NewSessionOnlyParam(tlsKeyParam, "TLS key file path.").WithDefault("")
 )
 
 var metrics = metric.MetricSet{
@@ -167,9 +165,17 @@ var metrics = metric.MetricSet{
 		}, false),
 }
 
+// handlerFunc defines an interface must be implemented by handlers.
+type handlerFunc func(s handlers.Session, params map[string]string) (res interface{}, err error)
+
 func init() {
-    err := plugin.RegisterMetrics(&Impl, Name, metrics.List()...)
-    if err != nil {
-        panic(err)
-    }
+	err := plugin.RegisterMetrics(&Impl, Name, metrics.List()...)
+	if err != nil {
+		panic(err)
+	}
+}
+
+// getHandlerFunc returns a handlerFunc related to a given key.
+func getHandlerFunc(key string) handlerFunc {
+	return metricHandlers[key]
 }
