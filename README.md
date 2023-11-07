@@ -188,6 +188,8 @@ where the method is run.
 
 **mongodb.sh.discovery[\<commonParams\>]** — returns a list of discovered shards present in the cluster.    
 
+**mongodb.version[\<commonParams\>]** — returns database server version.
+
 ## Troubleshooting
 The plugin uses logs of Zabbix agent. You can increase debugging level of Zabbix agent if you need more details about the current situation.
 Set the *DebugLevel* configuration option to "5" (extended debugging) in order to turn on verbose log messages.

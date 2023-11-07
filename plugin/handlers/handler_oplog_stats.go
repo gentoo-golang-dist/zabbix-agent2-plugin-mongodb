@@ -71,7 +71,11 @@ func OplogStatsHandler(s Session, _ map[string]string) (any, error) {
 	return string(jsonRes), nil
 }
 
-func getTS(collection string, localDb Database, findOptions *options.FindOneOptions) (int, int, error) {
+func getTS(
+	collection string,
+	localDb Database,
+	findOptions *options.FindOneOptions,
+) (int, int, error) {
 	findOptions.SetSort(bson.D{{Key: sortNatural, Value: -1}})
 
 	firstTs, err := getOplogStats(localDb, collection, findOptions)
@@ -89,7 +93,11 @@ func getTS(collection string, localDb Database, findOptions *options.FindOneOpti
 	return firstTs, lastTs, nil
 }
 
-func getOplogStats(db Database, collection string, opt *options.FindOneOptions) (int, error) {
+func getOplogStats(
+	db Database,
+	collection string,
+	opt *options.FindOneOptions,
+) (int, error) {
 	var result primitive.D
 
 	err := db.C(collection).FindOne(bson.M{"ts": bson.M{"$exists": true}}, opt).
