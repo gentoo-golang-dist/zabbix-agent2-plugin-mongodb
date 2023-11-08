@@ -318,7 +318,7 @@ func (c *ConnManager) createOptions(uri uri.URI, params map[string]string) (*opt
 		opt = opt.SetAuth(creds)
 	}
 
-	if details.TlsConnect != "" {
+	if details.TlsConnect != disable {
 		err := c.setTLSConfig(opt, details)
 		if err != nil {
 			return nil, err
