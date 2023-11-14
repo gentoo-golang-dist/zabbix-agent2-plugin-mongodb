@@ -19,92 +19,140 @@ package handlers
 
 import (
 	"errors"
-	"reflect"
+	"fmt"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
-var counter int
-
 func Test_oplogStatsHandler(t *testing.T) {
+	t.Parallel()
+
 	var (
-		opFirst = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(6644097), I: 1}}}
-		opLast  = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(2178177), I: 1}}}
+		opFirst     = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(6644097), I: 1}}}
+		opLast      = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(2178177), I: 1}}}
+		oplogQuery  = fmt.Sprintf("%v", bson.M{"ts": bson.M{"$exists": true}})
+		newDataFunc = func(
+			resps []any, errs []error,
+		) func() ([]byte, error) {
+			var counter int
+
+			return func() ([]byte, error) {
+				defer func() { counter++ }()
+
+				if errs[counter] != nil {
+					return nil, errs[counter]
+				}
+
+				return bson.Marshal(resps[counter])
+			}
+		}
 	)
 
-	mockSession := NewMockConn()
-	localDb := mockSession.DB("local")
-
-	dataFunc := func() ([]byte, error) {
-		if counter%2 == 0 {
-			counter++
-
-			return bson.Marshal(opFirst)
-		} else {
-			counter++
-
-			return bson.Marshal(opLast)
-		}
-	}
-
-	type args struct {
-		s           Session
-		collections []string
+	type fields struct {
+		collections map[string]*MockMongoCollection
 	}
 
 	tests := []struct {
 		name    string
-		args    args
+		fields  fields
 		want    interface{}
-		wantErr error
+		wantErr bool
 	}{
 		{
-			name: "Must return 0 if neither oplog.rs nor oplog.$main collection found",
-			args: args{
-				s:           mockSession,
-				collections: []string{},
+			"+ oplog.rs collection",
+			fields{
+				collections: map[string]*MockMongoCollection{
+					"oplog.rs": {
+						queries: map[any]*MockMongoQuery{
+							oplogQuery: {
+								DataFunc: newDataFunc(
+									[]any{opFirst, opLast},
+									[]error{nil, nil},
+								),
+							},
+						},
+					},
+				},
 			},
-			want:    "{\"timediff\":0}",
-			wantErr: nil,
+			`{"timediff":4465920}`,
+			false,
 		},
 		{
-			name: "Must calculate timediff from oplog.$main collection",
-			args: args{
-				s:           mockSession,
-				collections: []string{oplogMasterSlave},
+			"+ oplog.$main collection",
+			fields{
+				collections: map[string]*MockMongoCollection{
+					"oplog.rs": {
+						queries: map[any]*MockMongoQuery{
+							oplogQuery: {
+								DataFunc: newDataFunc(
+									[]any{nil},
+									[]error{mongo.ErrNoDocuments},
+								),
+							},
+						},
+					},
+					"oplog.$main": {
+						queries: map[any]*MockMongoQuery{
+							oplogQuery: {
+								DataFunc: newDataFunc(
+									[]any{opFirst, opLast},
+									[]error{nil, nil},
+								),
+							},
+						},
+					},
+				},
 			},
-			want:    "{\"timediff\":4465920}",
-			wantErr: nil,
+			`{"timediff":4465920}`,
+			false,
 		},
 		{
-			name: "Must calculate timediff from oplog.rs collection",
-			args: args{
-				s:           mockSession,
-				collections: []string{oplogReplicaSet},
+			"-getTSError",
+			fields{
+				collections: map[string]*MockMongoCollection{
+					"oplog.rs": {
+						queries: map[any]*MockMongoQuery{
+							oplogQuery: {
+								DataFunc: newDataFunc(
+									[]any{opFirst},
+									[]error{errors.New("fail")},
+								),
+							},
+						},
+					},
+				},
 			},
-			want:    "{\"timediff\":4465920}",
-			wantErr: nil,
+			nil,
+			true,
 		},
 	}
 
 	for _, tt := range tests {
-		for _, col := range tt.args.collections {
-			q, _ := localDb.C(col).Find(oplogQuery)
-			q.(*MockMongoQuery).DataFunc = dataFunc
-		}
+		tt := tt
 
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := OplogStatsHandler(tt.args.s, nil)
-			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("oplogStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+			t.Parallel()
 
-				return
+			mockSess := &MockConn{
+				map[string]*MockMongoDatabase{
+					"local": {collections: tt.fields.collections},
+				},
 			}
 
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("oplogStatsHandler() got = %v, want %v", got, tt.want)
+			got, err := OplogStatsHandler(mockSess, nil)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf(
+					"oplogStatsHandler() error = %v, wantErr %v",
+					err, tt.wantErr,
+				)
+			}
+
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Fatalf("oplogStatsHandler() mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
