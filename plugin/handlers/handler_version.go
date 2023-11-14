@@ -18,8 +18,6 @@
 package handlers
 
 import (
-	"encoding/json"
-
 	"git.zabbix.com/ap/plugin-support/zbxerr"
 	"go.mongodb.org/mongo-driver/bson"
 )
@@ -39,10 +37,5 @@ func VersionHandler(s Session, _ map[string]string) (any, error) {
 		return nil, zbxerr.New("version not found in buildInfo")
 	}
 
-	b, err := json.Marshal(version)
-	if err != nil {
-		return nil, zbxerr.New("failed to marshal version").Wrap(err)
-	}
-
-	return string(b), nil
+	return version, nil
 }
