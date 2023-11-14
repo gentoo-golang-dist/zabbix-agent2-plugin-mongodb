@@ -4,6 +4,7 @@ New features:
 [ZBXNEXT-8707] added mongodb.version metric (rzvejs)
 
 Bug fixes:
+[ZBX-23569] fixed oplog metric error handling and unit test (rzvejs)
 
 --------------------------------------------------------------------------------
 Changes for 6.0.23
@@ -15,7 +16,6 @@ Changes for 6.0.23rc1
 
 Bug fixes:
 [ZBX-22735] updated plugin support (rzvejs)
-[ZBX-23569] fixed oplog metric error handling and unit test (rzvejs)
 
 --------------------------------------------------------------------------------
 Changes for 6.0.22
