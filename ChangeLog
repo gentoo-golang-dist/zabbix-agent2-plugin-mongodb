@@ -1,8 +1,10 @@
 Changes for 7.0.0alpha8
 
 New features:
+[ZBXNEXT-8707] added mongodb.version metric (rzvejs)
 
 Bug fixes:
+[ZBX-23569] fixed oplog metric error handling and unit test (rzvejs)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.0alpha7
