@@ -24,12 +24,22 @@ import (
 	"time"
 
 	"git.zabbix.com/ap/mongodb/plugin/handlers"
+	"git.zabbix.com/ap/plugin-support/log"
 	"git.zabbix.com/ap/plugin-support/tlsconfig"
 	"git.zabbix.com/ap/plugin-support/uri"
+	"git.zabbix.com/ap/plugin-support/zbxerr"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
+)
+
+const (
+	// connType
+	disable    = "not_tls"
+	require    = "required"
+	verifyCa   = "verify_ca"
+	verifyFull = "verify_full"
 )
 
 type MongoConn struct {
@@ -37,6 +47,45 @@ type MongoConn struct {
 	timeout        time.Duration
 	lastTimeAccess time.Time
 	session        mongo.Session
+}
+
+// MongoDatabase wraps a mgo.Database to embed methods in models.
+type MongoDatabase struct {
+	// *mgo.Database
+	*mongo.Database
+}
+
+// MongoCollection wraps a mongo.Collection to embed methods in models.
+type MongoCollection struct {
+	*mongo.Collection
+}
+
+// Query is an interface to access to the query struct
+
+// MongoQuery wraps a mgo.Query to embed methods in models.
+type MongoQuery struct {
+	*mongo.Cursor
+	*mongo.SingleResult
+}
+
+// ConnManager is thread-safe structure for manage connections.
+type ConnManager struct {
+	sync.Mutex
+	connMutex   sync.Mutex
+	connections map[connKey]*MongoConn
+	keepAlive   time.Duration
+	timeout     time.Duration
+	Destroy     context.CancelFunc
+	log         log.Logger
+}
+
+type connKey struct {
+	uri        uri.URI
+	rawUri     string
+	tlsConnect string
+	tlsCA      string
+	tlsCert    string
+	tlsKey     string
 }
 
 // DB shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
@@ -75,26 +124,6 @@ func (conn *MongoConn) GetMaxTimeMS() int64 {
 	return conn.timeout.Milliseconds()
 }
 
-// updateAccessTime updates the last time a connection was accessed.
-func (conn *MongoConn) updateAccessTime() {
-	conn.lastTimeAccess = time.Now()
-}
-
-// checkConnection implements db reconnection.
-func (conn *MongoConn) checkConnection() {
-	if err := conn.Ping(); err != nil {
-		//TODO: implement reconnect
-		// conn.session.Refresh()
-		Impl.Debugf("Attempt to reconnect: %s", conn.addr)
-	}
-}
-
-// MongoDatabase wraps a mgo.Database to embed methods in models.
-type MongoDatabase struct {
-	// *mgo.Database
-	*mongo.Database
-}
-
 // C shadows *mongo.DB to returns a Database interface instead of *mgo.Database.
 func (d *MongoDatabase) C(name string) handlers.Collection {
 	return &MongoCollection{Collection: d.Collection(name)}
@@ -107,11 +136,6 @@ func (d *MongoDatabase) CollectionNames() (names []string, err error) {
 // Run shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
 func (d *MongoDatabase) Run(cmd, result interface{}) error {
 	return d.Database.RunCommand(context.Background(), cmd).Decode(result)
-}
-
-// MongoCollection wraps a mongo.Collection to embed methods in models.
-type MongoCollection struct {
-	*mongo.Collection
 }
 
 // Collection is an interface to access to the collection struct.
@@ -129,14 +153,6 @@ func (c *MongoCollection) Find(query interface{}, opts ...*options.FindOptions) 
 // FindOne shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
 func (c *MongoCollection) FindOne(query interface{}, opts ...*options.FindOneOptions) handlers.Query {
 	return &MongoQuery{SingleResult: c.Collection.FindOne(context.Background(), query, opts...)}
-}
-
-// Query is an interface to access to the query struct
-
-// MongoQuery wraps a mgo.Query to embed methods in models.
-type MongoQuery struct {
-	*mongo.Cursor
-	*mongo.SingleResult
 }
 
 func (q *MongoQuery) Count() (int, error) {
@@ -165,25 +181,16 @@ func (q *MongoQuery) GetSingle(result interface{}) error {
 	return q.SingleResult.Decode(result)
 }
 
-// ConnManager is thread-safe structure for manage connections.
-type ConnManager struct {
-	sync.Mutex
-	connMutex   sync.Mutex
-	connections map[uri.URI]*MongoConn
-	keepAlive   time.Duration
-	timeout     time.Duration
-	Destroy     context.CancelFunc
-}
-
 // NewConnManager initializes connManager structure and runs Go Routine that watches for unused connections.
-func NewConnManager(keepAlive, timeout, hkInterval time.Duration) *ConnManager {
+func NewConnManager(keepAlive, timeout, hkInterval time.Duration, logger log.Logger) *ConnManager {
 	ctx, cancel := context.WithCancel(context.Background())
 
 	connMgr := &ConnManager{
-		connections: make(map[uri.URI]*MongoConn),
+		connections: make(map[connKey]*MongoConn),
 		keepAlive:   keepAlive,
 		timeout:     timeout,
 		Destroy:     cancel, // Destroy stops originated goroutines and close connections.
+		log:         logger,
 	}
 
 	go connMgr.housekeeper(ctx, hkInterval)
@@ -191,17 +198,35 @@ func NewConnManager(keepAlive, timeout, hkInterval time.Duration) *ConnManager {
 	return connMgr
 }
 
+// GetConnection returns an existing connection or creates a new one.
+func (c *ConnManager) GetConnection(uri uri.URI, params map[string]string) (*MongoConn, error) {
+	c.Lock()
+	defer c.Unlock()
+
+	ck := createConnKey(uri, params)
+
+	conn := c.get(ck)
+
+	if conn != nil {
+		c.log.Tracef("connection found for host: %s", uri.Host())
+
+		return conn, nil
+	}
+
+	return c.create(ck, params)
+}
+
 // closeUnused closes each connection that has not been accessed at least within the keepalive interval.
 func (c *ConnManager) closeUnused() {
 	c.connMutex.Lock()
 	defer c.connMutex.Unlock()
 
-	for uri, conn := range c.connections {
+	for ck, conn := range c.connections {
 		if time.Since(conn.lastTimeAccess) > c.keepAlive {
 			conn.session.EndSession(context.Background())
 			_ = conn.session.Client().Disconnect(context.Background())
-			delete(c.connections, uri)
-			Impl.Debugf("Closed unused connection: %s", uri.Addr())
+			delete(c.connections, ck)
+			Impl.Debugf("Closed unused connection: %s", ck.uri.Addr())
 		}
 	}
 }
@@ -236,8 +261,8 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 }
 
 // create creates a new connection with given credentials.
-func (c *ConnManager) create(uri uri.URI, details tlsconfig.Details) (*MongoConn, error) {
-	opt, err := c.createOptions(uri, details)
+func (c *ConnManager) create(ck connKey, params map[string]string) (*MongoConn, error) {
+	opt, err := c.createOptions(ck.uri, params)
 	if err != nil {
 		return nil, err
 	}
@@ -265,20 +290,25 @@ func (c *ConnManager) create(uri uri.URI, details tlsconfig.Details) (*MongoConn
 	c.connMutex.Lock()
 	defer c.connMutex.Unlock()
 
-	c.connections[uri] = &MongoConn{
-		addr:           uri.Addr(),
+	c.connections[ck] = &MongoConn{
+		addr:           ck.uri.Addr(),
 		timeout:        c.timeout,
 		lastTimeAccess: time.Now(),
 		session:        session,
 	}
 
-	Impl.Debugf("Created new connection: %s", uri.Addr())
+	Impl.Debugf("Created new connection: %s", ck.uri.Addr())
 
-	return c.connections[uri], nil
+	return c.connections[ck], nil
 }
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) (*options.ClientOptions, error) {
+func (c *ConnManager) createOptions(uri uri.URI, params map[string]string) (*options.ClientOptions, error) {
+	details, err := createTLS(params)
+	if err != nil {
+		return nil, err
+	}
+
 	opt := options.Client()
 	if uri.User() != "" {
 		creds := options.Credential{}
@@ -288,8 +318,8 @@ func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) (*op
 		opt = opt.SetAuth(creds)
 	}
 
-	if details.TlsConnect != "" {
-		err := setTLSConfig(opt, details)
+	if details.TlsConnect != disable {
+		err := c.setTLSConfig(opt, details)
 		if err != nil {
 			return nil, err
 		}
@@ -304,21 +334,68 @@ func (c *ConnManager) createOptions(uri uri.URI, details tlsconfig.Details) (*op
 	return opt, nil
 }
 
-func setTLSConfig(opt *options.ClientOptions, details tlsconfig.Details) (err error) {
+func createTLS(params map[string]string) (*tlsconfig.Details, error) {
+	var (
+		validateCA     = true
+		validateClient = false
+		tlsType        = params[tlsConnectParam]
+	)
+
+	if tlsType == "" {
+		tlsType = disable
+	}
+
+	details := tlsconfig.NewDetails(
+		"",
+		tlsType,
+		params[tlsCAParam],
+		params[tlsCertParam],
+		params[tlsKeyParam],
+		params[uriParam],
+		disable,
+		require,
+		verifyCa,
+		verifyFull,
+	)
+
+	if tlsType == disable || tlsType == require {
+		validateCA = false
+	}
+
+	if details.TlsKeyFile != "" || details.TlsCertFile != "" {
+		validateClient = true
+	}
+
+	err := details.Validate(validateCA, validateClient, validateClient)
+	if err != nil {
+		return nil, zbxerr.ErrorInvalidConfiguration.Wrap(err)
+	}
+
+	return &details, nil
+
+}
+
+func (c *ConnManager) setTLSConfig(opt *options.ClientOptions, details *tlsconfig.Details) error {
 	var cfg *tls.Config
+	var err error
 
 	switch details.TlsConnect {
 	case "required":
-		cfg = &tls.Config{InsecureSkipVerify: true}
-	case "verify_ca":
-		cfg, err = tlsconfig.CreateConfig(details, true)
+		cfg, err = c.getRequiredTLSConfig(details)
 		if err != nil {
-			return
+			return err
 		}
-	case "verify_full":
-		cfg, err = tlsconfig.CreateConfig(details, false)
+	case "verify_ca":
+		cfg, err = details.GetTLSConfig(true)
 		if err != nil {
-			return
+			return zbxerr.New("failed to get TLS config for verify_ca connection").Wrap(err)
+		}
+
+		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc("", cfg.RootCAs)
+	case "verify_full":
+		cfg, err = details.GetTLSConfig(false)
+		if err != nil {
+			return zbxerr.New("failed to get TLS config for verify_full connection").Wrap(err)
 		}
 	}
 
@@ -327,12 +404,25 @@ func setTLSConfig(opt *options.ClientOptions, details tlsconfig.Details) (err er
 	return nil
 }
 
+func (c *ConnManager) getRequiredTLSConfig(details *tlsconfig.Details) (*tls.Config, error) {
+	if details.TlsCaFile != "" {
+		c.log.Warningf("server CA will not be verified for %s", details.TlsConnect)
+	}
+
+	clientCerts, err := details.LoadCertificates()
+	if err != nil {
+		return nil, err
+	}
+
+	return &tls.Config{Certificates: clientCerts, InsecureSkipVerify: true}, nil
+}
+
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) get(uri uri.URI) *MongoConn {
+func (c *ConnManager) get(ck connKey) *MongoConn {
 	c.connMutex.Lock()
 	defer c.connMutex.Unlock()
 
-	if conn, ok := c.connections[uri]; ok {
+	if conn, ok := c.connections[ck]; ok {
 		conn.updateAccessTime()
 
 		return conn
@@ -341,16 +431,32 @@ func (c *ConnManager) get(uri uri.URI) *MongoConn {
 	return nil
 }
 
-// GetConnection returns an existing connection or creates a new one.
-func (c *ConnManager) GetConnection(uri uri.URI, details tlsconfig.Details) (conn *MongoConn, err error) {
-	c.Lock()
-	defer c.Unlock()
+// updateAccessTime updates the last time a connection was accessed.
+func (conn *MongoConn) updateAccessTime() {
+	conn.lastTimeAccess = time.Now()
+}
 
-	conn = c.get(uri)
+// checkConnection implements db reconnection.
+func (conn *MongoConn) checkConnection() {
+	if err := conn.Ping(); err != nil {
+		//TODO: implement reconnect
+		// conn.session.Refresh()
+		Impl.Debugf("Attempt to reconnect: %s", conn.addr)
+	}
+}
 
-	if conn == nil {
-		conn, err = c.create(uri, details)
+func createConnKey(uri uri.URI, params map[string]string) connKey {
+	tlsType := params[tlsConnectParam]
+	if tlsType == "" {
+		tlsType = disable
 	}
 
-	return
+	return connKey{
+		uri:        uri,
+		rawUri:     params[uriParam],
+		tlsConnect: tlsType,
+		tlsCA:      params[tlsCAParam],
+		tlsCert:    params[tlsCertParam],
+		tlsKey:     params[tlsKeyParam],
+	}
 }
