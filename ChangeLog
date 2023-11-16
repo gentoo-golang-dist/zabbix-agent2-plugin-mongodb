@@ -1,8 +1,10 @@
 Changes for 6.4.9rc1
 
 New features:
+[ZBXNEXT-8707] added mongodb.version metric (rzvejs)
 
 Bug fixes:
+[ZBX-23569] fixed oplog metric error handling and unit test (rzvejs)
 
 --------------------------------------------------------------------------------
 Changes for 6.4.8
@@ -100,4 +102,3 @@ Changes for 1.0.0
 initial release
 
 --------------------------------------------------------------------------------
-
