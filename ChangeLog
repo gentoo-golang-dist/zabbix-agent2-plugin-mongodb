@@ -5,6 +5,7 @@ New features:
 
 Bug fixes:
 [ZBX-23569] fixed oplog metric error handling and unit test (rzvejs)
+[ZBX-23611] fixed tls parameter handling (esneiders)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.0alpha7
