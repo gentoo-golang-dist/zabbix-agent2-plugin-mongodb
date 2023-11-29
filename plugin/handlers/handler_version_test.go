@@ -51,7 +51,7 @@ func TestVersionHandler(t *testing.T) {
 		{
 			"+valid",
 			db{sampleResp, nil},
-			any(`"4.4.0"`),
+			any("4.4.0"),
 			false,
 		},
 		{
@@ -102,7 +102,9 @@ func TestVersionHandler(t *testing.T) {
 
 			got, err := VersionHandler(mockSess, nil)
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("VersionHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf(
+					"VersionHandler() error = %v, wantErr %v", err, tt.wantErr,
+				)
 				return
 			}
 
