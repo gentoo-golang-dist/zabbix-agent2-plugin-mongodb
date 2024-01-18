@@ -3,6 +3,7 @@ Changes for 6.4.11rc1
 New features:
 
 Bug fixes:
+[ZBX-17208] update flag handling to use common function from plugin-support (rzvejs)
 
 --------------------------------------------------------------------------------
 Changes for 6.4.10
