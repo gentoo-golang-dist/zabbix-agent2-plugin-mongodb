@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"git.zabbix.com/ap/mongodb/plugin/handlers"
+	"git.zabbix.com/ap/plugin-support/errs"
 	"git.zabbix.com/ap/plugin-support/log"
 	"git.zabbix.com/ap/plugin-support/tlsconfig"
 	"git.zabbix.com/ap/plugin-support/uri"
@@ -70,7 +71,7 @@ type MongoQuery struct {
 
 // ConnManager is thread-safe structure for manage connections.
 type ConnManager struct {
-	sync.Mutex
+	// sync.Mutex
 	connMutex   sync.Mutex
 	connections map[connKey]*MongoConn
 	keepAlive   time.Duration
@@ -200,20 +201,54 @@ func NewConnManager(keepAlive, timeout, hkInterval time.Duration, logger log.Log
 
 // GetConnection returns an existing connection or creates a new one.
 func (c *ConnManager) GetConnection(uri uri.URI, params map[string]string) (*MongoConn, error) {
-	c.Lock()
-	defer c.Unlock()
-
 	ck := createConnKey(uri, params)
 
-	conn := c.get(ck)
-
+	conn := c.getConn(ck)
 	if conn != nil {
 		c.log.Tracef("connection found for host: %s", uri.Host())
 
 		return conn, nil
 	}
 
-	return c.create(ck, params)
+	conn, err := c.create(ck, params)
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to create new connection")
+	}
+
+	return c.setConn(ck, conn), nil
+}
+
+// getConn returns a connection with given uri if it exists and also updates
+// lastTimeAccess, otherwise returns nil.
+func (c *ConnManager) getConn(ck connKey) *MongoConn { //nolint:gocritic
+	c.connMutex.Lock()
+	defer c.connMutex.Unlock()
+
+	conn, ok := c.connections[ck]
+	if !ok {
+		return nil
+	}
+
+	conn.updateAccessTime()
+
+	return conn
+}
+
+func (c *ConnManager) setConn(ck connKey, conn *MongoConn) *MongoConn { //nolint:gocritic
+	c.connMutex.Lock()
+	defer c.connMutex.Unlock()
+
+	existingConn, ok := c.connections[ck]
+	if ok {
+		conn.session.EndSession(context.Background())
+		conn.session.Client().Disconnect(context.Background()) //nolint:errcheck,gosec
+
+		return existingConn
+	}
+
+	c.connections[ck] = conn
+
+	return conn
 }
 
 // closeUnused closes each connection that has not been accessed at least within the keepalive interval.
@@ -372,7 +407,6 @@ func createTLS(params map[string]string) (*tlsconfig.Details, error) {
 	}
 
 	return &details, nil
-
 }
 
 func (c *ConnManager) setTLSConfig(opt *options.ClientOptions, details *tlsconfig.Details) error {
@@ -417,20 +451,6 @@ func (c *ConnManager) getRequiredTLSConfig(details *tlsconfig.Details) (*tls.Con
 	return &tls.Config{Certificates: clientCerts, InsecureSkipVerify: true}, nil
 }
 
-// get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) get(ck connKey) *MongoConn {
-	c.connMutex.Lock()
-	defer c.connMutex.Unlock()
-
-	if conn, ok := c.connections[ck]; ok {
-		conn.updateAccessTime()
-
-		return conn
-	}
-
-	return nil
-}
-
 // updateAccessTime updates the last time a connection was accessed.
 func (conn *MongoConn) updateAccessTime() {
 	conn.lastTimeAccess = time.Now()
@@ -439,7 +459,7 @@ func (conn *MongoConn) updateAccessTime() {
 // checkConnection implements db reconnection.
 func (conn *MongoConn) checkConnection() {
 	if err := conn.Ping(); err != nil {
-		//TODO: implement reconnect
+		// TODO: implement reconnect
 		// conn.session.Refresh()
 		Impl.Debugf("Attempt to reconnect: %s", conn.addr)
 	}
