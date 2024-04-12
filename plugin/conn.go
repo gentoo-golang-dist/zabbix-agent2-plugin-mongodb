@@ -71,13 +71,12 @@ type MongoQuery struct {
 
 // ConnManager is thread-safe structure for manage connections.
 type ConnManager struct {
-	// sync.Mutex
-	connMutex   sync.Mutex
-	connections map[connKey]*MongoConn
-	keepAlive   time.Duration
-	timeout     time.Duration
-	Destroy     context.CancelFunc
-	log         log.Logger
+	connectionsMu sync.Mutex
+	connections   map[connKey]*MongoConn
+	keepAlive     time.Duration
+	timeout       time.Duration
+	Destroy       context.CancelFunc
+	log           log.Logger
 }
 
 type connKey struct {
@@ -221,8 +220,8 @@ func (c *ConnManager) GetConnection(uri uri.URI, params map[string]string) (*Mon
 // getConn returns a connection with given uri if it exists and also updates
 // lastTimeAccess, otherwise returns nil.
 func (c *ConnManager) getConn(ck connKey) *MongoConn { //nolint:gocritic
-	c.connMutex.Lock()
-	defer c.connMutex.Unlock()
+	c.connectionsMu.Lock()
+	defer c.connectionsMu.Unlock()
 
 	conn, ok := c.connections[ck]
 	if !ok {
@@ -235,13 +234,15 @@ func (c *ConnManager) getConn(ck connKey) *MongoConn { //nolint:gocritic
 }
 
 func (c *ConnManager) setConn(ck connKey, conn *MongoConn) *MongoConn { //nolint:gocritic
-	c.connMutex.Lock()
-	defer c.connMutex.Unlock()
+	c.connectionsMu.Lock()
+	defer c.connectionsMu.Unlock()
 
 	existingConn, ok := c.connections[ck]
 	if ok {
 		conn.session.EndSession(context.Background())
 		conn.session.Client().Disconnect(context.Background()) //nolint:errcheck,gosec
+
+		Impl.Debugf("Closed unused connection: %s", ck.uri.Addr())
 
 		return existingConn
 	}
@@ -253,8 +254,8 @@ func (c *ConnManager) setConn(ck connKey, conn *MongoConn) *MongoConn { //nolint
 
 // closeUnused closes each connection that has not been accessed at least within the keepalive interval.
 func (c *ConnManager) closeUnused() {
-	c.connMutex.Lock()
-	defer c.connMutex.Unlock()
+	c.connectionsMu.Lock()
+	defer c.connectionsMu.Unlock()
 
 	for ck, conn := range c.connections {
 		if time.Since(conn.lastTimeAccess) > c.keepAlive {
@@ -268,13 +269,13 @@ func (c *ConnManager) closeUnused() {
 
 // closeAll closes all existed connections.
 func (c *ConnManager) closeAll() {
-	c.connMutex.Lock()
+	c.connectionsMu.Lock()
 	for uri, conn := range c.connections {
 		conn.session.EndSession(context.Background())
 		_ = conn.session.Client().Disconnect(context.Background())
 		delete(c.connections, uri)
 	}
-	c.connMutex.Unlock()
+	c.connectionsMu.Unlock()
 	Impl.Debugf("Closed all connections")
 }
 
@@ -322,19 +323,14 @@ func (c *ConnManager) create(ck connKey, params map[string]string) (*MongoConn, 
 		return nil, err
 	}
 
-	c.connMutex.Lock()
-	defer c.connMutex.Unlock()
+	Impl.Debugf("Created new connection: %s", ck.uri.Addr())
 
-	c.connections[ck] = &MongoConn{
+	return &MongoConn{
 		addr:           ck.uri.Addr(),
 		timeout:        c.timeout,
 		lastTimeAccess: time.Now(),
 		session:        session,
-	}
-
-	Impl.Debugf("Created new connection: %s", ck.uri.Addr())
-
-	return c.connections[ck], nil
+	}, nil
 }
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
