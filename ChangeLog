@@ -1,9 +1,16 @@
 Changes for 7.0.0rc1
 
 New features:
+[ZBX-23990] updated plugins suport dependency to new module name golang.zabbix.com/sdk (rzvejs)
 [ZBXNEXT-9039] added Go compiler version to Zabbix agent 2 plugin version output (mprihodko)
 
 Bug fixes:
+[ZBX-24186] added support of arm64 to Makefile (mprihodko)
+
+--------------------------------------------------------------------------------
+Changes for 7.0.0beta3
+
+7.0.0beta2 was released as 7.0.0beta3 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 7.0.0beta2
