@@ -4,6 +4,7 @@ New features:
 [ZBX-23990] updated plugins suport dependency to new module name golang.zabbix.com/sdk (rzvejs)
 
 Bug fixes:
+[ZBX-24186] added support of arm64 to Makefile (mprihodko)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.0beta3
