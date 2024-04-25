@@ -20,9 +20,9 @@ package handlers
 import (
 	"errors"
 
-	"git.zabbix.com/ap/plugin-support/log"
-	"git.zabbix.com/ap/plugin-support/uri"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"golang.zabbix.com/sdk/log"
+	"golang.zabbix.com/sdk/uri"
 )
 
 const (
