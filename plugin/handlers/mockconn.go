@@ -21,9 +21,9 @@ import (
 	"errors"
 	"fmt"
 
-	"git.zabbix.com/ap/plugin-support/zbxerr"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"golang.zabbix.com/sdk/zbxerr"
 )
 
 const (
