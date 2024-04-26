@@ -18,7 +18,7 @@
 package plugin
 
 import (
-	"git.zabbix.com/ap/mongodb/plugin/handlers"
+	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
 	"golang.zabbix.com/sdk/metric"
 	"golang.zabbix.com/sdk/plugin"
 	"golang.zabbix.com/sdk/uri"
