@@ -22,7 +22,7 @@ import (
 	"fmt"
 	"os"
 
-	"git.zabbix.com/ap/mongodb/plugin"
+	"golang.zabbix.com/plugin/mongodb/plugin"
 	"golang.zabbix.com/sdk/plugin/container"
 	"golang.zabbix.com/sdk/plugin/flag"
 	"golang.zabbix.com/sdk/zbxerr"
