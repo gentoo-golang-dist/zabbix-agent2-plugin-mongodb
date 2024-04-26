@@ -24,9 +24,9 @@ import (
 	"strings"
 	"time"
 
-	"git.zabbix.com/ap/plugin-support/zbxerr"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"golang.zabbix.com/sdk/zbxerr"
 )
 
 type lldShEntity struct {
