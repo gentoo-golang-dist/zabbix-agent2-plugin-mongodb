@@ -1,4 +1,4 @@
-module git.zabbix.com/ap/mongodb
+module golang.zabbix.com/plugin/mongodb
 
 go 1.19
 
