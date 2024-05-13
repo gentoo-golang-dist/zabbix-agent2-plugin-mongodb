@@ -23,16 +23,16 @@ import (
 	"sync"
 	"time"
 
-	"git.zabbix.com/ap/mongodb/plugin/handlers"
-	"git.zabbix.com/ap/plugin-support/errs"
-	"git.zabbix.com/ap/plugin-support/log"
-	"git.zabbix.com/ap/plugin-support/tlsconfig"
-	"git.zabbix.com/ap/plugin-support/uri"
-	"git.zabbix.com/ap/plugin-support/zbxerr"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
+	"golang.zabbix.com/sdk/errs"
+	"golang.zabbix.com/sdk/log"
+	"golang.zabbix.com/sdk/tlsconfig"
+	"golang.zabbix.com/sdk/uri"
+	"golang.zabbix.com/sdk/zbxerr"
 )
 
 const (
@@ -98,14 +98,18 @@ func (conn *MongoConn) DB(name string) handlers.Database {
 func (conn *MongoConn) DatabaseNames() (names []string, err error) {
 	conn.checkConnection()
 
-	return conn.session.Client().ListDatabaseNames(context.Background(), bson.D{})
+	return conn.session.Client().
+		ListDatabaseNames(context.Background(), bson.D{})
 }
 
 func (conn *MongoConn) Ping() error {
 	Impl.Debugf("executing ping for address: %s", conn.addr)
 	result := conn.session.Client().Database("admin").RunCommand(
 		context.Background(),
-		&bson.D{{Key: "ping", Value: 1}, {Key: "maxTimeMS", Value: conn.GetMaxTimeMS()}},
+		&bson.D{
+			{Key: "ping", Value: 1},
+			{Key: "maxTimeMS", Value: conn.GetMaxTimeMS()},
+		},
 	)
 
 	err := result.Err()
@@ -141,7 +145,10 @@ func (d *MongoDatabase) Run(cmd, result interface{}) error {
 // Collection is an interface to access to the collection struct.
 
 // Find shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
-func (c *MongoCollection) Find(query interface{}, opts ...*options.FindOptions) (handlers.Query, error) {
+func (c *MongoCollection) Find(
+	query interface{},
+	opts ...*options.FindOptions,
+) (handlers.Query, error) {
 	cursor, err := c.Collection.Find(context.Background(), query, opts...)
 	if err != nil {
 		return nil, err
@@ -151,8 +158,16 @@ func (c *MongoCollection) Find(query interface{}, opts ...*options.FindOptions) 
 }
 
 // FindOne shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
-func (c *MongoCollection) FindOne(query interface{}, opts ...*options.FindOneOptions) handlers.Query {
-	return &MongoQuery{SingleResult: c.Collection.FindOne(context.Background(), query, opts...)}
+func (c *MongoCollection) FindOne(
+	query interface{},
+	opts ...*options.FindOneOptions,
+) handlers.Query {
+	return &MongoQuery{
+		SingleResult: c.Collection.FindOne(
+			context.Background(),
+			query,
+			opts...),
+	}
 }
 
 func (q *MongoQuery) Count() (int, error) {
@@ -182,7 +197,10 @@ func (q *MongoQuery) GetSingle(result interface{}) error {
 }
 
 // NewConnManager initializes connManager structure and runs Go Routine that watches for unused connections.
-func NewConnManager(keepAlive, timeout, hkInterval time.Duration, logger log.Logger) *ConnManager {
+func NewConnManager(
+	keepAlive, timeout, hkInterval time.Duration,
+	logger log.Logger,
+) *ConnManager {
 	ctx, cancel := context.WithCancel(context.Background())
 
 	connMgr := &ConnManager{
@@ -199,7 +217,10 @@ func NewConnManager(keepAlive, timeout, hkInterval time.Duration, logger log.Log
 }
 
 // GetConnection returns an existing connection or creates a new one.
-func (c *ConnManager) GetConnection(uri uri.URI, params map[string]string) (*MongoConn, error) {
+func (c *ConnManager) GetConnection(
+	uri uri.URI,
+	params map[string]string,
+) (*MongoConn, error) {
 	ck := createConnKey(uri, params)
 
 	conn := c.getConn(ck)
@@ -233,14 +254,19 @@ func (c *ConnManager) getConn(ck connKey) *MongoConn { //nolint:gocritic
 	return conn
 }
 
-func (c *ConnManager) setConn(ck connKey, conn *MongoConn) *MongoConn { //nolint:gocritic
+func (c *ConnManager) setConn(
+	ck connKey,
+	conn *MongoConn,
+) *MongoConn { //nolint:gocritic
 	c.connectionsMu.Lock()
 	defer c.connectionsMu.Unlock()
 
 	existingConn, ok := c.connections[ck]
 	if ok {
 		conn.session.EndSession(context.Background())
-		conn.session.Client().Disconnect(context.Background()) //nolint:errcheck,gosec
+		conn.session.Client().
+			Disconnect(context.Background())
+			//nolint:errcheck,gosec
 
 		Impl.Debugf("Closed unused connection: %s", ck.uri.Addr())
 
@@ -297,7 +323,10 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 }
 
 // create creates a new connection with given credentials.
-func (c *ConnManager) create(ck connKey, params map[string]string) (*MongoConn, error) {
+func (c *ConnManager) create(
+	ck connKey,
+	params map[string]string,
+) (*MongoConn, error) {
 	opt, err := c.createOptions(ck.uri, params)
 	if err != nil {
 		return nil, err
@@ -334,7 +363,10 @@ func (c *ConnManager) create(ck connKey, params map[string]string) (*MongoConn, 
 }
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) createOptions(uri uri.URI, params map[string]string) (*options.ClientOptions, error) {
+func (c *ConnManager) createOptions(
+	uri uri.URI,
+	params map[string]string,
+) (*options.ClientOptions, error) {
 	details, err := createTLS(params)
 	if err != nil {
 		return nil, err
@@ -405,7 +437,10 @@ func createTLS(params map[string]string) (*tlsconfig.Details, error) {
 	return &details, nil
 }
 
-func (c *ConnManager) setTLSConfig(opt *options.ClientOptions, details *tlsconfig.Details) error {
+func (c *ConnManager) setTLSConfig(
+	opt *options.ClientOptions,
+	details *tlsconfig.Details,
+) error {
 	var cfg *tls.Config
 	var err error
 
@@ -418,14 +453,19 @@ func (c *ConnManager) setTLSConfig(opt *options.ClientOptions, details *tlsconfi
 	case "verify_ca":
 		cfg, err = details.GetTLSConfig(true)
 		if err != nil {
-			return zbxerr.New("failed to get TLS config for verify_ca connection").Wrap(err)
+			return zbxerr.New("failed to get TLS config for verify_ca connection").
+				Wrap(err)
 		}
 
-		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc("", cfg.RootCAs)
+		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc(
+			"",
+			cfg.RootCAs,
+		)
 	case "verify_full":
 		cfg, err = details.GetTLSConfig(false)
 		if err != nil {
-			return zbxerr.New("failed to get TLS config for verify_full connection").Wrap(err)
+			return zbxerr.New("failed to get TLS config for verify_full connection").
+				Wrap(err)
 		}
 	}
 
@@ -434,9 +474,14 @@ func (c *ConnManager) setTLSConfig(opt *options.ClientOptions, details *tlsconfi
 	return nil
 }
 
-func (c *ConnManager) getRequiredTLSConfig(details *tlsconfig.Details) (*tls.Config, error) {
+func (c *ConnManager) getRequiredTLSConfig(
+	details *tlsconfig.Details,
+) (*tls.Config, error) {
 	if details.TlsCaFile != "" {
-		c.log.Warningf("server CA will not be verified for %s", details.TlsConnect)
+		c.log.Warningf(
+			"server CA will not be verified for %s",
+			details.TlsConnect,
+		)
 	}
 
 	clientCerts, err := details.LoadCertificates()
