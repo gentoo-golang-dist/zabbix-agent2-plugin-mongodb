@@ -266,9 +266,9 @@ func (c *ConnManager) setConn(
 
 	existingConn, ok := c.connections[ck]
 	if ok {
-		err := closeSession(conn.session)
+		err := closeSession(context.Background(), conn.session)
 		if err != nil {
-			c.log.Warningf("set conn session client clean-up failed,", err.Error())
+			c.log.Warningf("set conn session client clean-up failed: %s", err.Error())
 		}
 
 		c.log.Debugf("Closed unused connection: %s", ck.uri.Addr())
@@ -288,9 +288,9 @@ func (c *ConnManager) closeUnused() {
 
 	for ck, conn := range c.connections {
 		if time.Since(conn.lastTimeAccess) > c.keepAlive {
-			err := closeSession(conn.session)
+			err := closeSession(context.Background(), conn.session)
 			if err != nil {
-				c.log.Warningf("unused session client clean-up failed,", err.Error())
+				c.log.Warningf("unused session client clean-up failed: %s", err.Error())
 			}
 
 			delete(c.connections, ck)
@@ -303,9 +303,9 @@ func (c *ConnManager) closeUnused() {
 func (c *ConnManager) closeAll() {
 	c.connectionsMu.Lock()
 	for uri, conn := range c.connections {
-		err := closeSession(conn.session)
+		err := closeSession(context.Background(), conn.session)
 		if err != nil {
-			c.log.Warningf("close all session client clean-up failed,", err.Error())
+			c.log.Warningf("close all session client clean-up failed: %s", err.Error())
 		}
 
 		delete(c.connections, uri)
@@ -355,9 +355,9 @@ func (c *ConnManager) create(
 	if err != nil {
 		c.log.Debugf("session start failed failed: %s", ck.uri.Addr())
 
-		cerr := closeSession(session)
+		cerr := closeSession(context.Background(), session)
 		if cerr != nil {
-			c.log.Warningf("session start clean-up failed,", cerr.Error())
+			c.log.Warningf("session start clean-up failed: %s", cerr.Error())
 		}
 
 		return nil, err
@@ -367,9 +367,9 @@ func (c *ConnManager) create(
 	if err != nil {
 		c.log.Debugf("session client ping failed: %s", ck.uri.Addr())
 
-		cerr := closeSession(session)
+		cerr := closeSession(context.Background(), session)
 		if cerr != nil {
-			c.log.Warningf("session client ping clean-up failed,", cerr.Error())
+			c.log.Warningf("session client ping clean-up failed: %s", cerr.Error())
 		}
 
 		return nil, err
@@ -527,12 +527,12 @@ func (conn *MongoConn) checkConnection() {
 	}
 }
 
-func closeSession(session mongo.Session) error {
-	session.EndSession(context.Background())
+func closeSession(cont context.Context, session mongo.Session) error {
+	session.EndSession(cont)
 
-	err := session.Client().Disconnect(context.Background())
+	err := session.Client().Disconnect(cont)
 	if err != nil {
-		return errs.New("failed to close session client connection")
+		return errs.Wrapf(err, "failed to close session client connection")
 	}
 
 	return nil
