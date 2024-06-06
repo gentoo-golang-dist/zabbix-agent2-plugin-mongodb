@@ -527,10 +527,10 @@ func (conn *MongoConn) checkConnection() {
 	}
 }
 
-func closeSession(cont context.Context, session mongo.Session) error {
-	session.EndSession(cont)
+func closeSession(ctx context.Context, session mongo.Session) error {
+	session.EndSession(ctx)
 
-	err := session.Client().Disconnect(cont)
+	err := session.Client().Disconnect(ctx)
 	if err != nil {
 		return errs.Wrapf(err, "failed to close session client connection")
 	}
