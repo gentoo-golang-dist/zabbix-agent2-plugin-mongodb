@@ -3,6 +3,7 @@ Changes for 7.2.0alpha1
 New features:
 
 Bug fixes:
+[ZBX-24040] fixed memory leak on failed connections (esneiders)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.0
