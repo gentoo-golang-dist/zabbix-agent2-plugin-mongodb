@@ -105,9 +105,8 @@ Changes for 7.0.0alpha1
 [ZBX-22373] updated go.mod/sum to allow mixing session and key parameter for Zabbix agent 2 items (esneiders)
 [ZBX-21886] added support for compiling under windows with official file properties (MVekslers)
 
+-------------------------------------------------------------------------------
 Changes for 6.4.17rc1
-
-New features:
 
 Bug fixes:
 [ZBX-24040] fixed memory leak on failed connections (esneiders)
@@ -227,7 +226,7 @@ Changes for 6.4.7
 --------------------------------------------------------------------------------
 Changes for 6.4.7rc1
 
-Bug fixes:
+6.4.6 was released as 6.4.7rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 6.4.6
@@ -237,7 +236,7 @@ Changes for 6.4.6
 --------------------------------------------------------------------------------
 Changes for 6.4.6rc1
 
-Bug fixes:
+6.4.5 was released 6.4.6rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 6.4.5
@@ -289,8 +288,6 @@ Changes for 6.4.0beta6
 
 --------------------------------------------------------------------------------
 Changes for 6.0.32rc1
-
-New features:
 
 Bug fixes:
 [ZBX-24040] fixed memory leak on failed connections (esneiders)
