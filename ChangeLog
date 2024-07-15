@@ -181,8 +181,6 @@ Changes for 6.4.0beta6
 --------------------------------------------------------------------------------
 Changes for 6.0.32rc1
 
-New features:
-
 Bug fixes:
 [ZBX-24040] fixed memory leak on failed connections (esneiders)
 
