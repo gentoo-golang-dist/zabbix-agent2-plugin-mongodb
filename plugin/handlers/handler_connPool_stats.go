@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -23,7 +24,7 @@ import (
 
 // ConnPoolStatsHandler
 // https://docs.mongodb.com/manual/reference/command/connPoolStats/#dbcmd.connPoolStats
-func ConnPoolStatsHandler(s Session, params map[string]string) (interface{}, error) {
+func ConnPoolStatsHandler(ctx context.Context, s Session, params map[string]string) (any, error) {
 	connPoolStats := &bson.M{}
 	err := s.DB("test").Run(
 		&bson.D{

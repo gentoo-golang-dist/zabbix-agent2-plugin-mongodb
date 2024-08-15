@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -54,8 +55,8 @@ type Database interface {
 }
 
 type Collection interface {
-	Find(query interface{}, opts ...*options.FindOptions) (q Query, err error)
-	FindOne(query interface{}, opts ...*options.FindOneOptions) Query
+	Find(ctx context.Context, query any, opts ...*options.FindOptions) (q Query, err error)
+	FindOne(ctx context.Context, query any, opts ...*options.FindOneOptions) Query
 }
 
 type Query interface {

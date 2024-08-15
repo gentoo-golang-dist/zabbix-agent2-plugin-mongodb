@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io/ioutil"
@@ -71,7 +72,7 @@ func Test_serverStatusHandler(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ServerStatusHandler(tt.args.s, nil)
+			got, err := ServerStatusHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("serverStatusHandler() error = %v, wantErr %v", err, tt.wantErr)
 

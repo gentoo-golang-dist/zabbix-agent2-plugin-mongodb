@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -36,7 +37,7 @@ type shardMap struct {
 
 // ConfigDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/getShardMap/#dbcmd.getShardMap
-func ConfigDiscoveryHandler(s Session, params map[string]string) (interface{}, error) {
+func ConfigDiscoveryHandler(ctx context.Context, s Session, params map[string]string) (any, error) {
 	var cfgServers shardMap
 	err := s.DB("admin").Run(
 		&bson.D{

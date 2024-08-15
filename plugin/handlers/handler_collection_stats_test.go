@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io/ioutil"
@@ -83,7 +84,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := CollectionStatsHandler(tt.args.s, tt.args.params)
+			got, err := CollectionStatsHandler(context.Background(), tt.args.s, tt.args.params)
 
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("collectionStatsHandler() error = %v, wantErr %v", err, tt.wantErr)

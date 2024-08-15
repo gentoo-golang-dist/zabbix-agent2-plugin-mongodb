@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -140,7 +141,11 @@ type MockMongoCollection struct {
 	queries map[interface{}]*MockMongoQuery
 }
 
-func (c *MockMongoCollection) Find(query interface{}, opts ...*options.FindOptions) (q Query, err error) {
+func (c *MockMongoCollection) Find( //nolint:ireturn,revive
+	_ context.Context,
+	query any,
+	_ ...*options.FindOptions,
+) (Query, error) {
 	queryHash := fmt.Sprintf("%v", query)
 	if q, ok := c.queries[queryHash]; ok {
 		return q, nil
@@ -154,7 +159,11 @@ func (c *MockMongoCollection) Find(query interface{}, opts ...*options.FindOptio
 	return c.queries[queryHash], nil
 }
 
-func (c *MockMongoCollection) FindOne(query interface{}, opts ...*options.FindOneOptions) Query {
+func (c *MockMongoCollection) FindOne( //nolint:ireturn,revive
+	_ context.Context,
+	query any,
+	_ ...*options.FindOneOptions,
+) Query {
 	queryHash := fmt.Sprintf("%v", query)
 	if q, ok := c.queries[queryHash]; ok {
 		return q

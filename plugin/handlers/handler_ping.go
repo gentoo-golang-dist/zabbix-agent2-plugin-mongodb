@@ -14,9 +14,11 @@
 
 package handlers
 
+import "context"
+
 // PingHandler executes 'ping' command and returns pingOk if a connection is alive or pingFailed otherwise.
 // https://docs.mongodb.com/manual/reference/command/ping/index.html
-func PingHandler(s Session, _ map[string]string) (interface{}, error) {
+func PingHandler(_ context.Context, s Session, _ map[string]string) (any, error) {
 	if err := s.Ping(); err != nil {
 		Logger.Debugf("ping failed, %s", err.Error())
 

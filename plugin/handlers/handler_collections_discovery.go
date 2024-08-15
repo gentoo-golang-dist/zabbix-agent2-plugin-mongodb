@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"sort"
 
@@ -28,7 +29,7 @@ type colEntity struct {
 
 // CollectionsDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/listDatabases/
-func CollectionsDiscoveryHandler(s Session, _ map[string]string) (interface{}, error) {
+func CollectionsDiscoveryHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	dbs, err := s.DatabaseNames()
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)

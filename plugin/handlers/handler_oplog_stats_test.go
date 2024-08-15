@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -140,7 +141,7 @@ func Test_oplogStatsHandler(t *testing.T) {
 				},
 			}
 
-			got, err := OplogStatsHandler(mockSess, nil)
+			got, err := OplogStatsHandler(context.Background(), mockSess, nil)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf(
 					"oplogStatsHandler() error = %v, wantErr %v",

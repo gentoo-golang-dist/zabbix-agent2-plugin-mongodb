@@ -15,6 +15,7 @@
 package plugin
 
 import (
+	"context"
 	"time"
 
 	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
@@ -76,7 +77,18 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 
 	p.Debugf("Params: %v", params)
 
-	result, err = handleMetric(conn, params)
+	var timeout time.Duration
+
+	if conn.getTimeout() < time.Second*time.Duration(ctx.Timeout()) {
+		timeout = time.Second * time.Duration(ctx.Timeout())
+	} else {
+		timeout = conn.getTimeout()
+	}
+
+	metricCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	result, err = handleMetric(metricCtx, conn, params)
 	if err != nil {
 		p.Errf(err.Error())
 	}

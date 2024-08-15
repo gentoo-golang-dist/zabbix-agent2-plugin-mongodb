@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -74,7 +75,7 @@ func Test_connPoolStatsHandler(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ConnPoolStatsHandler(tt.args.s, tt.args.params)
+			got, err := ConnPoolStatsHandler(context.Background(), tt.args.s, tt.args.params)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("connPoolStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
 

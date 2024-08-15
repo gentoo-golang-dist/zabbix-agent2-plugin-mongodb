@@ -127,6 +127,10 @@ func (conn *MongoConn) Ping() error {
 	return nil
 }
 
+func (conn *MongoConn) getTimeout() time.Duration {
+	return conn.timeout
+}
+
 func (conn *MongoConn) GetMaxTimeMS() int64 {
 	return conn.timeout.Milliseconds()
 }
@@ -149,10 +153,11 @@ func (d *MongoDatabase) Run(cmd, result interface{}) error {
 
 // Find shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
 func (c *MongoCollection) Find( //nolint:ireturn
+	ctx context.Context,
 	query any,
 	opts ...*options.FindOptions,
 ) (handlers.Query, error) {
-	cursor, err := c.Collection.Find(context.Background(), query, opts...)
+	cursor, err := c.Collection.Find(ctx, query, opts...)
 	if err != nil {
 		return nil, errs.Wrap(err, "failed to execute find query")
 	}
@@ -162,12 +167,13 @@ func (c *MongoCollection) Find( //nolint:ireturn
 
 // FindOne shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
 func (c *MongoCollection) FindOne( //nolint:ireturn
+	ctx context.Context,
 	query any,
 	opts ...*options.FindOneOptions,
 ) handlers.Query {
 	return &MongoQuery{
 		SingleResult: c.Collection.FindOne(
-			context.Background(),
+			ctx,
 			query,
 			opts...),
 	}

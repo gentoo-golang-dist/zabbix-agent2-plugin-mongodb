@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -138,7 +139,7 @@ func injectExtendedMembersStats(raw []interface{}) error {
 
 // ReplSetStatusHandler
 // https://docs.mongodb.com/manual/reference/command/replSetGetStatus/index.html
-func ReplSetStatusHandler(s Session, _ map[string]string) (interface{}, error) {
+func ReplSetStatusHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	var replSetGetStatus map[string]interface{}
 
 	err := s.DB("admin").Run(
