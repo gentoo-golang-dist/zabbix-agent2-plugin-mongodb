@@ -60,6 +60,7 @@ func main() {
 	if err != nil {
 		panic(fmt.Sprintf("failed to create plugin handler %s", err.Error()))
 	}
+
 	plugin.Impl.Logger = h
 
 	err = h.Execute()
