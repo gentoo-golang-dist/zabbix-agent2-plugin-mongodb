@@ -39,7 +39,8 @@ type Plugin struct {
 	options PluginOptions
 }
 
-func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvider) (result interface{}, err error) {
+//nolint:revive
+func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvider) (any, error) {
 	params, _, hc, err := metrics[key].EvalParams(rawParams, p.options.Sessions)
 	if err != nil {
 		return nil, err
@@ -88,7 +89,7 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 	metricCtx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	result, err = handleMetric(metricCtx, conn, params)
+	result, err := handleMetric(metricCtx, conn, params)
 	if err != nil {
 		p.Errf(err.Error())
 	}

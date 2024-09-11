@@ -17,6 +17,7 @@ package plugin
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"sync"
 	"time"
 
@@ -135,6 +136,23 @@ func (conn *MongoConn) GetMaxTimeMS() int64 {
 	return conn.timeout.Milliseconds()
 }
 
+// GetMaxTimeMSFromContext gets item timeout from context to be used in maxTimeMS.
+func (conn *MongoConn) GetMaxTimeMSFromContext(ctx context.Context) int64 {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return conn.timeout.Milliseconds()
+	}
+
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return 0
+	}
+
+	// subtract 200 ms to buffer the time that takes driver to receive a response.
+	//nolint:mnd
+	return remaining.Milliseconds() - 200
+}
+
 // C shadows *mongo.DB to returns a Database interface instead of *mgo.Database.
 func (d *MongoDatabase) C(name string) handlers.Collection {
 	return &MongoCollection{Collection: d.Collection(name)}
@@ -145,8 +163,19 @@ func (d *MongoDatabase) CollectionNames() (names []string, err error) {
 }
 
 // Run shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
-func (d *MongoDatabase) Run(cmd, result interface{}) error {
-	return d.Database.RunCommand(context.Background(), cmd).Decode(result)
+func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
+	err := d.Database.RunCommand(ctx, cmd).Decode(result)
+
+	if err != nil {
+		ctxErr := ctx.Err()
+
+		if ctxErr != nil && errors.Is(ctxErr, context.DeadlineExceeded) {
+			return errs.New("request execution timeout exceeded")
+		}
+	}
+
+	//nolint:wrapcheck
+	return err
 }
 
 // Collection is an interface to access to the collection struct.
@@ -180,7 +209,7 @@ func (c *MongoCollection) FindOne( //nolint:ireturn
 }
 
 func (q *MongoQuery) Count() (int, error) {
-	var in []interface{}
+	var in []any
 	err := q.Cursor.All(context.Background(), &in)
 	if err != nil {
 		return 0, err
@@ -189,7 +218,8 @@ func (q *MongoQuery) Count() (int, error) {
 	return len(in), nil
 }
 
-func (q *MongoQuery) Get(result interface{}) error {
+// Get retrieves documents returned by the cursors and stores them in the result.
+func (q *MongoQuery) Get(result any) error {
 	if q.Cursor.Err() != nil {
 		return q.Cursor.Err()
 	}
@@ -197,7 +227,8 @@ func (q *MongoQuery) Get(result interface{}) error {
 	return q.Cursor.All(context.Background(), result)
 }
 
-func (q *MongoQuery) GetSingle(result interface{}) error {
+// GetSingle retrieves single document and stores it in the result.
+func (q *MongoQuery) GetSingle(result any) error {
 	if q.SingleResult.Err() != nil {
 		return q.SingleResult.Err()
 	}

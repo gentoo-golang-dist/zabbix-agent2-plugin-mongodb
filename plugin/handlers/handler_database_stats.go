@@ -27,9 +27,10 @@ import (
 func DatabaseStatsHandler(ctx context.Context, s Session, params map[string]string) (any, error) {
 	dbStats := &bson.M{}
 	err := s.DB(params["Database"]).Run(
+		ctx,
 		&bson.D{
 			{Key: "dbStats", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMS()},
+			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		dbStats,
 	)

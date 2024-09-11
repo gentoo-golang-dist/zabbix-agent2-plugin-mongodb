@@ -28,7 +28,7 @@ type dbEntity struct {
 
 // DatabasesDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/listDatabases/
-func DatabasesDiscoveryHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
+func DatabasesDiscoveryHandler(_ context.Context, s Session, _ map[string]string) (any, error) {
 	dbs, err := s.DatabaseNames()
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)

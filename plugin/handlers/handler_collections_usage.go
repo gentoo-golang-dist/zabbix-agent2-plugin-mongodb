@@ -27,9 +27,10 @@ import (
 func CollectionsUsageHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	colUsage := &bson.M{}
 	err := s.DB("admin").Run(
+		ctx,
 		&bson.D{
 			{Key: "top", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMS()},
+			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		colUsage,
 	)

@@ -26,20 +26,23 @@ import (
 // https://docs.mongodb.com/manual/reference/command/serverStatus/#dbcmd.serverStatus
 func ServerStatusHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	serverStatus := &bson.M{}
-	err := s.DB("admin").Run(&bson.D{
-		{
-			Key:   "serverStatus",
-			Value: 1,
+	err := s.DB("admin").Run(ctx,
+		&bson.D{
+			{
+				Key:   "serverStatus",
+				Value: 1,
+			},
+			{
+				Key:   "recordStats",
+				Value: 0,
+			},
+			{
+				Key:   "maxTimeMS",
+				Value: s.GetMaxTimeMSFromContext(ctx),
+			},
 		},
-		{
-			Key:   "recordStats",
-			Value: 0,
-		},
-		{
-			Key:   "maxTimeMS",
-			Value: s.GetMaxTimeMS(),
-		},
-	}, serverStatus)
+		serverStatus,
+	)
 
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)

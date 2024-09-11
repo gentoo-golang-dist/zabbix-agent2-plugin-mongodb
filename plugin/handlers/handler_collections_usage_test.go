@@ -28,7 +28,7 @@ import (
 )
 
 func Test_collectionsUsageHandler(t *testing.T) {
-	var testData map[string]interface{}
+	var testData map[string]any
 
 	jsonData, err := ioutil.ReadFile("testdata/top.json")
 	if err != nil {
@@ -57,7 +57,7 @@ func Test_collectionsUsageHandler(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		want    interface{}
+		want    any
 		wantErr error
 	}{
 		{

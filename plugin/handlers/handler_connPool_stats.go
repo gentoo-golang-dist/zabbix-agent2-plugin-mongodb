@@ -24,12 +24,13 @@ import (
 
 // ConnPoolStatsHandler
 // https://docs.mongodb.com/manual/reference/command/connPoolStats/#dbcmd.connPoolStats
-func ConnPoolStatsHandler(ctx context.Context, s Session, params map[string]string) (any, error) {
+func ConnPoolStatsHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	connPoolStats := &bson.M{}
 	err := s.DB("test").Run(
+		ctx,
 		&bson.D{
 			{Key: "connPoolStats", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMS()},
+			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		connPoolStats,
 	)

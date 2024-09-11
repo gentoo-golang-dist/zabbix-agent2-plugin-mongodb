@@ -29,7 +29,7 @@ import (
 )
 
 func Test_collectionStatsHandler(t *testing.T) {
-	var testData map[string]interface{}
+	var testData map[string]any
 
 	jsonData, err := ioutil.ReadFile("testdata/collStats.json")
 	if err != nil {
@@ -59,7 +59,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		want    interface{}
+		want    any
 		wantErr error
 	}{
 		{

@@ -32,7 +32,7 @@ func Test_databasesDiscoveryHandler(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		want    interface{}
+		want    any
 		wantErr error
 	}{
 		{

@@ -37,12 +37,13 @@ type shardMap struct {
 
 // ConfigDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/getShardMap/#dbcmd.getShardMap
-func ConfigDiscoveryHandler(ctx context.Context, s Session, params map[string]string) (any, error) {
+func ConfigDiscoveryHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	var cfgServers shardMap
 	err := s.DB("admin").Run(
+		ctx,
 		&bson.D{
 			{Key: "getShardMap", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMS()},
+			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		&cfgServers,
 	)

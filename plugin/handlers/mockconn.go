@@ -1,3 +1,4 @@
+// revive:disable
 /*
 ** Copyright (C) 2001-2024 Zabbix SIA
 **
@@ -64,11 +65,15 @@ func (conn *MockConn) DatabaseNames() (names []string, err error) {
 	return
 }
 
-func (conn *MockConn) Ping() error {
+func (*MockConn) Ping() error {
 	return nil
 }
 
-func (conn *MockConn) GetMaxTimeMS() int64 {
+func (*MockConn) GetMaxTimeMS() int64 {
+	return mockTimestamp
+}
+
+func (*MockConn) GetMaxTimeMSFromContext(_ context.Context) int64 {
 	return mockTimestamp
 }
 
@@ -92,7 +97,7 @@ func (d *MockMongoDatabase) C(name string) Collection {
 
 	d.collections[name] = &MockMongoCollection{
 		name:    name,
-		queries: make(map[interface{}]*MockMongoQuery),
+		queries: make(map[any]*MockMongoQuery),
 	}
 
 	return d.collections[name]
@@ -110,7 +115,7 @@ func (d *MockMongoDatabase) CollectionNames() (names []string, err error) {
 	return
 }
 
-func (d *MockMongoDatabase) Run(cmd, result interface{}) error {
+func (d *MockMongoDatabase) Run(_ context.Context, cmd, result any) error {
 	if d.RunFunc == nil {
 		d.RunFunc = func(dbName, _ string) ([]byte, error) {
 			if dbName == mustFail {
@@ -138,10 +143,11 @@ func (d *MockMongoDatabase) Run(cmd, result interface{}) error {
 
 type MockMongoCollection struct {
 	name    string
-	queries map[interface{}]*MockMongoQuery
+	queries map[any]*MockMongoQuery
 }
 
-func (c *MockMongoCollection) Find( //nolint:ireturn,revive
+//nolint:ireturn
+func (c *MockMongoCollection) Find(
 	_ context.Context,
 	query any,
 	_ ...*options.FindOptions,
@@ -159,7 +165,7 @@ func (c *MockMongoCollection) Find( //nolint:ireturn,revive
 	return c.queries[queryHash], nil
 }
 
-func (c *MockMongoCollection) FindOne( //nolint:ireturn,revive
+func (c *MockMongoCollection) FindOne( //nolint:ireturn
 	_ context.Context,
 	query any,
 	_ ...*options.FindOneOptions,
@@ -179,11 +185,11 @@ func (c *MockMongoCollection) FindOne( //nolint:ireturn,revive
 
 type MockMongoQuery struct {
 	collection string
-	query      interface{}
+	query      any
 	DataFunc   func() ([]byte, error)
 }
 
-func (q *MockMongoQuery) retrieve(result interface{}) error {
+func (q *MockMongoQuery) retrieve(result any) error {
 	if q.DataFunc == nil {
 		return errNotFound
 	}
@@ -200,14 +206,14 @@ func (q *MockMongoQuery) retrieve(result interface{}) error {
 	return bson.Unmarshal(data, result)
 }
 
-func (q *MockMongoQuery) Count() (n int, err error) {
+func (*MockMongoQuery) Count() (int, error) {
 	return 1, nil
 }
 
-func (q *MockMongoQuery) Get(result interface{}) error {
+func (q *MockMongoQuery) Get(result any) error {
 	return q.retrieve(result)
 }
 
-func (q *MockMongoQuery) GetSingle(result interface{}) error {
+func (q *MockMongoQuery) GetSingle(result any) error {
 	return q.retrieve(result)
 }

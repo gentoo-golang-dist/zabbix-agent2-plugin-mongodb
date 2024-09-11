@@ -47,7 +47,7 @@ func ShardsDiscoveryHandler(ctx context.Context, s Session, _ map[string]string)
 
 	opts := options.Find()
 	opts.SetSort(bson.D{{Key: sortNatural, Value: 1}})
-	opts.SetMaxTime(time.Duration(s.GetMaxTimeMS()) * time.Millisecond)
+	opts.SetMaxTime(time.Duration(s.GetMaxTimeMSFromContext(ctx)) * time.Millisecond)
 
 	q, err := s.DB("config").C("shards").Find(ctx, bson.M{}, opts)
 	if err != nil {

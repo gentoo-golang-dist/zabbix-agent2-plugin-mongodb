@@ -37,13 +37,13 @@ func OplogStatsHandler(ctx context.Context, s Session, _ map[string]string) (any
 
 	localDb := s.DB("local")
 	findOptions := options.FindOne()
-	findOptions.SetMaxTime(time.Duration(s.GetMaxTimeMS()) * time.Millisecond)
+	findOptions.SetMaxTime(time.Duration(s.GetMaxTimeMSFromContext(ctx)) * time.Millisecond)
 
 	for _, collection := range []string{
 		"oplog.rs",    // the capped collection that holds the oplog for Replica Set Members
 		"oplog.$main", // oplog for the master-slave configuration
 	} {
-		firstTs, lastTs, err = getTS(collection, localDb, findOptions, ctx)
+		firstTs, lastTs, err = getTS(ctx, collection, localDb, findOptions)
 		if err != nil {
 			if !errors.Is(err, mongo.ErrNoDocuments) {
 				return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
@@ -70,21 +70,21 @@ func OplogStatsHandler(ctx context.Context, s Session, _ map[string]string) (any
 }
 
 func getTS(
+	ctx context.Context,
 	collection string,
 	localDb Database,
 	findOptions *options.FindOneOptions,
-	ctx context.Context,
 ) (int, int, error) {
 	findOptions.SetSort(bson.D{{Key: sortNatural, Value: -1}})
 
-	firstTs, err := getOplogStats(localDb, collection, findOptions, ctx)
+	firstTs, err := getOplogStats(ctx, localDb, collection, findOptions)
 	if err != nil {
 		return 0, 0, err
 	}
 
 	findOptions.SetSort(bson.D{{Key: sortNatural, Value: 1}})
 
-	lastTs, err := getOplogStats(localDb, collection, findOptions, ctx)
+	lastTs, err := getOplogStats(ctx, localDb, collection, findOptions)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -93,10 +93,10 @@ func getTS(
 }
 
 func getOplogStats(
+	ctx context.Context,
 	db Database,
 	collection string,
 	opt *options.FindOneOptions,
-	ctx context.Context,
 ) (int, error) {
 	var result primitive.D
 

@@ -29,7 +29,7 @@ type colEntity struct {
 
 // CollectionsDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/listDatabases/
-func CollectionsDiscoveryHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
+func CollectionsDiscoveryHandler(_ context.Context, s Session, _ map[string]string) (any, error) {
 	dbs, err := s.DatabaseNames()
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)

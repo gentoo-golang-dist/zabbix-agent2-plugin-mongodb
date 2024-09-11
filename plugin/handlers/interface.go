@@ -44,14 +44,14 @@ var errNotFound = errors.New("not found")
 type Session interface {
 	DB(name string) Database
 	DatabaseNames() (names []string, err error)
-	GetMaxTimeMS() int64
+	GetMaxTimeMSFromContext(ctx context.Context) int64
 	Ping() error
 }
 
 type Database interface {
 	C(name string) Collection
 	CollectionNames() (names []string, err error)
-	Run(cmd, result interface{}) error
+	Run(ctx context.Context, cmd, result any) error
 }
 
 type Collection interface {
@@ -61,6 +61,6 @@ type Collection interface {
 
 type Query interface {
 	Count() (n int, err error)
-	Get(result interface{}) error
-	GetSingle(result interface{}) error
+	Get(result any) error
+	GetSingle(result any) error
 }

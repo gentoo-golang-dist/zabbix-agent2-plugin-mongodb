@@ -27,6 +27,7 @@ import (
 func ReplSetConfigHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	replSetGetConfig := &bson.M{}
 	err := s.DB("admin").Run(
+		ctx,
 		&bson.D{
 			{
 				Key:   "replSetGetConfig",
@@ -38,7 +39,7 @@ func ReplSetConfigHandler(ctx context.Context, s Session, _ map[string]string) (
 			},
 			{
 				Key:   "maxTimeMS",
-				Value: s.GetMaxTimeMS(),
+				Value: s.GetMaxTimeMSFromContext(ctx),
 			},
 		},
 		replSetGetConfig,
