@@ -26,12 +26,16 @@ import (
 // https://docs.mongodb.com/manual/reference/command/connPoolStats/#dbcmd.connPoolStats
 func ConnPoolStatsHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	connPoolStats := &bson.M{}
+	cmd := bson.D{
+		{Key: "eval", Value: bson.D{
+			{Key: "code", Value: `function() { sleep(10000); return "done"; }`},
+			{Key: "args", Value: bson.A{}},
+		}},
+		{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)}, // optional, sets the maximum time in milliseconds
+	}
 	err := s.DB("test").Run(
 		ctx,
-		&bson.D{
-			{Key: "connPoolStats", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
-		},
+		cmd,
 		connPoolStats,
 	)
 	if err != nil {
