@@ -18,6 +18,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -138,6 +139,7 @@ func (conn *MongoConn) GetMaxTimeMS() int64 {
 
 // GetMaxTimeMSFromContext gets item timeout from context to be used in maxTimeMS.
 func (conn *MongoConn) GetMaxTimeMSFromContext(ctx context.Context) int64 {
+	fmt.Println("conn ptr = %p", ctx)
 	deadline, ok := ctx.Deadline()
 	if !ok {
 		return conn.timeout.Milliseconds()
@@ -149,7 +151,6 @@ func (conn *MongoConn) GetMaxTimeMSFromContext(ctx context.Context) int64 {
 	}
 
 	// subtract 200 ms to buffer the time that takes driver to receive a response.
-	//nolint:mnd
 	return remaining.Milliseconds() - 200
 }
 
@@ -402,7 +403,7 @@ func (c *ConnManager) create(
 
 	err = session.Client().Ping(context.Background(), readpref.Nearest())
 	if err != nil {
-		c.log.Debugf("session client ping failed: %s", ck.uri.Addr())
+		c.log.Debugf("session client ping failed: %s, error: %s", ck.uri.Addr(), err)
 
 		cerr := closeSession(context.Background(), session)
 		if cerr != nil {
@@ -441,6 +442,7 @@ func (c *ConnManager) createOptions(
 		creds.PasswordSet = true
 		opt = opt.SetAuth(creds)
 	}
+	c.log.Critf("opt = %v", opt)
 
 	if details.TlsConnect != disable {
 		err := c.setTLSConfig(opt, details)
@@ -448,12 +450,18 @@ func (c *ConnManager) createOptions(
 			return nil, err
 		}
 	}
+	opt.SetTLSConfig(nil)
 
-	opt.SetHosts([]string{connURI.Addr()})
+	//opt.SetHosts([]string{connURI.Addr()})
 	opt.SetDirect(true)
 	opt.SetConnectTimeout(c.timeout)
 	opt.SetServerSelectionTimeout(c.timeout)
+	c.log.Critf("timeout = %v", c.timeout)
 	opt.SetMaxPoolSize(1)
+
+	c.log.Critf("details.tls = %v", details.TlsConnect)
+	opt.ApplyURI("mongodb://127.0.0.1:27017")
+	c.log.Critf("opt uri = %v", opt.GetURI())
 
 	return opt, nil
 }
