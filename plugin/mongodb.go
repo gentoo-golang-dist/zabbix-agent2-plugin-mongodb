@@ -78,18 +78,16 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 
 	p.Debugf("Params: %v", params)
 
-	var timeout time.Duration
+	timeout := conn.getTimeout()
 
-	if conn.getTimeout() < time.Second*time.Duration(ctx.Timeout()) {
+	if timeout < time.Second*time.Duration(ctx.Timeout()) {
 		timeout = time.Second * time.Duration(ctx.Timeout())
-	} else {
-		timeout = conn.getTimeout()
 	}
 
-	metricCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	handlerCtx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	result, err := handleMetric(metricCtx, conn, params)
+	result, err := handleMetric(handlerCtx, conn, params)
 	if err != nil {
 		p.Errf(err.Error())
 	}
