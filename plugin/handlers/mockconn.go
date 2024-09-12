@@ -146,8 +146,8 @@ type MockMongoCollection struct {
 	queries map[any]*MockMongoQuery
 }
 
-
-func (c *MockMongoCollection) Find( //nolint:ireturn
+//nolint:ireturn,nolintlint
+func (c *MockMongoCollection) Find(
 	_ context.Context,
 	query any,
 	_ ...*options.FindOptions,
@@ -165,7 +165,7 @@ func (c *MockMongoCollection) Find( //nolint:ireturn
 	return c.queries[queryHash], nil
 }
 
-//nolint:ireturn
+//nolint:ireturn,nolintlint
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
