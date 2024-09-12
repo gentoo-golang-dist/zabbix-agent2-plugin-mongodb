@@ -27,11 +27,7 @@ import (
 func ConnPoolStatsHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	connPoolStats := &bson.M{}
 	cmd := bson.D{
-		{Key: "eval", Value: bson.D{
-			{Key: "code", Value: `function() { sleep(10000); return "done"; }`},
-			{Key: "args", Value: bson.A{}},
-		}},
-		{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)}, // optional, sets the maximum time in milliseconds
+		{"eval", `function() { sleep(10000); return "done"; }`},
 	}
 	err := s.DB("test").Run(
 		ctx,
