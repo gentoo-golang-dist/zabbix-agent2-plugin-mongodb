@@ -18,7 +18,6 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
@@ -403,7 +402,7 @@ func (c *ConnManager) create(
 
 	err = session.Client().Ping(context.Background(), readpref.Nearest())
 	if err != nil {
-		c.log.Debugf("session client ping failed: %s, error: %s", ck.uri.Addr(), err)
+		c.log.Debugf("session client ping failed: %s", ck.uri.Addr())
 
 		cerr := closeSession(context.Background(), session)
 		if cerr != nil {
