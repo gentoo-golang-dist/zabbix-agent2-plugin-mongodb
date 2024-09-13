@@ -172,6 +172,8 @@ func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
 		if ctxErr != nil && errors.Is(ctxErr, context.DeadlineExceeded) {
 			return errs.New("request execution timeout exceeded")
 		}
+        
+        return errs.Wrap(err, "failed to run command")
 	}
 
 	//nolint:wrapcheck
