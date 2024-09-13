@@ -17,7 +17,6 @@ package plugin
 import (
 	"context"
 	"crypto/tls"
-	"errors"
 	"sync"
 	"time"
 
@@ -142,19 +141,7 @@ func (d *MongoDatabase) CollectionNames() (names []string, err error) {
 
 // Run shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
 func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
-	err := d.Database.RunCommand(ctx, cmd).Decode(result)
-
-	if err != nil {
-		ctxErr := ctx.Err()
-
-		if ctxErr != nil && errors.Is(ctxErr, context.DeadlineExceeded) {
-			return errs.New("request execution timeout exceeded")
-		}
-
-		return errs.Wrap(err, "failed to run command")
-	}
-
-	return nil
+	return d.Database.RunCommand(ctx, cmd).Decode(result)
 }
 
 // Collection is an interface to access to the collection struct.
