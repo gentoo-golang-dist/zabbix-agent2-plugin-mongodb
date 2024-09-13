@@ -176,7 +176,6 @@ func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
         return errs.Wrap(err, "failed to run command")
 	}
 
-	//nolint:wrapcheck
 	return err
 }
 
