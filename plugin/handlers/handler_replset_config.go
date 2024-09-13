@@ -37,10 +37,6 @@ func ReplSetConfigHandler(ctx context.Context, s Session, _ map[string]string) (
 				Key:   "commitmentStatus",
 				Value: true,
 			},
-			{
-				Key:   "maxTimeMS",
-				Value: s.GetMaxTimeMSFromContext(ctx),
-			},
 		},
 		replSetGetConfig,
 	)

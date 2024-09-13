@@ -112,7 +112,6 @@ func (conn *MongoConn) Ping() error {
 		context.Background(),
 		&bson.D{
 			{Key: "ping", Value: 1},
-			{Key: "maxTimeMS", Value: conn.GetMaxTimeMS()},
 		},
 	)
 
@@ -130,26 +129,6 @@ func (conn *MongoConn) Ping() error {
 
 func (conn *MongoConn) getTimeout() time.Duration {
 	return conn.timeout
-}
-
-func (conn *MongoConn) GetMaxTimeMS() int64 {
-	return conn.timeout.Milliseconds()
-}
-
-// GetMaxTimeMSFromContext gets item timeout from context to be used in maxTimeMS.
-func (conn *MongoConn) GetMaxTimeMSFromContext(ctx context.Context) int64 {
-	deadline, ok := ctx.Deadline()
-	if !ok {
-		return conn.timeout.Milliseconds()
-	}
-
-	remaining := time.Until(deadline)
-	if remaining <= 0 {
-		return 0
-	}
-
-	// subtract 200 ms to buffer the time that takes driver to receive a response.
-	return remaining.Milliseconds() - 200
 }
 
 // C shadows *mongo.DB to returns a Database interface instead of *mgo.Database.
@@ -171,8 +150,8 @@ func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
 		if ctxErr != nil && errors.Is(ctxErr, context.DeadlineExceeded) {
 			return errs.New("request execution timeout exceeded")
 		}
-        
-        return errs.Wrap(err, "failed to run command")
+
+		return errs.Wrap(err, "failed to run command")
 	}
 
 	return nil

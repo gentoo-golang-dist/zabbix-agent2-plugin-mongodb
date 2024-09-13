@@ -30,7 +30,6 @@ func CollectionStatsHandler(ctx context.Context, s Session, params map[string]st
 		ctx,
 		&bson.D{
 			{Key: "collStats", Value: params["Collection"]},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		}, colStats,
 	)
 

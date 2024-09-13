@@ -30,7 +30,6 @@ func ConnPoolStatsHandler(ctx context.Context, s Session, _ map[string]string) (
 		ctx,
 		&bson.D{
 			{Key: "connPoolStats", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		connPoolStats,
 	)

@@ -37,7 +37,6 @@ func OplogStatsHandler(ctx context.Context, s Session, _ map[string]string) (any
 
 	localDb := s.DB("local")
 	findOptions := options.FindOne()
-	findOptions.SetMaxTime(time.Duration(s.GetMaxTimeMSFromContext(ctx)) * time.Millisecond)
 
 	for _, collection := range []string{
 		"oplog.rs",    // the capped collection that holds the oplog for Replica Set Members

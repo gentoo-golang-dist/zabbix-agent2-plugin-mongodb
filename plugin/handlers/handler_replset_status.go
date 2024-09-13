@@ -156,10 +156,6 @@ func ReplSetStatusHandler(ctx context.Context, s Session, _ map[string]string) (
 				Key:   "replSetGetStatus",
 				Value: 1,
 			},
-			{
-				Key:   "maxTimeMS",
-				Value: s.GetMaxTimeMSFromContext(ctx),
-			},
 		},
 		&replSetGetStatus,
 	)

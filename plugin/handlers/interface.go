@@ -44,7 +44,6 @@ var errNotFound = errors.New("not found")
 type Session interface {
 	DB(name string) Database
 	DatabaseNames() (names []string, err error)
-	GetMaxTimeMSFromContext(ctx context.Context) int64
 	Ping() error
 }
 

@@ -69,18 +69,9 @@ func (*MockConn) Ping() error {
 	return nil
 }
 
-func (*MockConn) GetMaxTimeMS() int64 {
-	return mockTimestamp
-}
-
-func (*MockConn) GetMaxTimeMSFromContext(_ context.Context) int64 {
-	return mockTimestamp
-}
-
 type MockSession interface {
 	DB(name string) Database
 	DatabaseNames() (names []string, err error)
-	GetMaxTimeMS() int64
 	Ping() error
 }
 

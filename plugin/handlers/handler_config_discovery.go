@@ -43,7 +43,6 @@ func ConfigDiscoveryHandler(ctx context.Context, s Session, _ map[string]string)
 		ctx,
 		&bson.D{
 			{Key: "getShardMap", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		&cfgServers,
 	)

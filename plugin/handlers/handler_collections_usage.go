@@ -30,7 +30,6 @@ func CollectionsUsageHandler(ctx context.Context, s Session, _ map[string]string
 		ctx,
 		&bson.D{
 			{Key: "top", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		colUsage,
 	)

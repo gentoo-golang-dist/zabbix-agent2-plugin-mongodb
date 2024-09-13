@@ -36,10 +36,6 @@ func ServerStatusHandler(ctx context.Context, s Session, _ map[string]string) (a
 				Key:   "recordStats",
 				Value: 0,
 			},
-			{
-				Key:   "maxTimeMS",
-				Value: s.GetMaxTimeMSFromContext(ctx),
-			},
 		},
 		serverStatus,
 	)

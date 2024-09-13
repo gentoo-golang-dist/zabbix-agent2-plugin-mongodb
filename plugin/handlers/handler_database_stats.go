@@ -30,7 +30,6 @@ func DatabaseStatsHandler(ctx context.Context, s Session, params map[string]stri
 		ctx,
 		&bson.D{
 			{Key: "dbStats", Value: 1},
-			{Key: "maxTimeMS", Value: s.GetMaxTimeMSFromContext(ctx)},
 		},
 		dbStats,
 	)
