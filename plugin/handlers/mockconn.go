@@ -165,7 +165,7 @@ func (c *MockMongoCollection) Find(
 	return c.queries[queryHash], nil
 }
 
-//nolint:ireturn,nolintlint
+//nolint:ireturn
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
