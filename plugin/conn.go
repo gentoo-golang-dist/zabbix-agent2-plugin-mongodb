@@ -139,7 +139,6 @@ func (conn *MongoConn) GetMaxTimeMS() int64 {
 // GetMaxTimeMSFromContext gets item timeout from context to be used in maxTimeMS.
 func (conn *MongoConn) GetMaxTimeMSFromContext(ctx context.Context) int64 {
 	deadline, ok := ctx.Deadline()
-
 	if !ok {
 		return conn.timeout.Milliseconds()
 	}
