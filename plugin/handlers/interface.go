@@ -43,13 +43,13 @@ var errNotFound = errors.New("not found")
 // Session is an interface to access to the session struct.
 type Session interface {
 	DB(name string) Database
-	DatabaseNames() (names []string, err error)
-	Ping() error
+	DatabaseNames(ctx context.Context) (names []string, err error)
+	Ping(ctx context.Context) error
 }
 
 type Database interface {
 	C(name string) Collection
-	CollectionNames() (names []string, err error)
+	CollectionNames(ctx context.Context) (names []string, err error)
 	Run(ctx context.Context, cmd, result any) error
 }
 
@@ -59,7 +59,7 @@ type Collection interface {
 }
 
 type Query interface {
-	Count() (n int, err error)
-	Get(result any) error
+	Count(ctx context.Context) (n int, err error)
+	Get(ctx context.Context, result any) error
 	GetSingle(result any) error
 }

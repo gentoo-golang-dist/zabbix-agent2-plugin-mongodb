@@ -41,7 +41,7 @@ type Plugin struct {
 	options PluginOptions
 }
 
-//nolint:revive
+// Export metrics.
 func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.ContextProvider) (any, error) {
 	params, _, hc, err := metrics[key].EvalParams(rawParams, p.options.Sessions)
 	if err != nil {

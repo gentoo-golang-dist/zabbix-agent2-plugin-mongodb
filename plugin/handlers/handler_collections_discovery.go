@@ -29,8 +29,8 @@ type colEntity struct {
 
 // CollectionsDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/command/listDatabases/
-func CollectionsDiscoveryHandler(_ context.Context, s Session, _ map[string]string) (any, error) {
-	dbs, err := s.DatabaseNames()
+func CollectionsDiscoveryHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
+	dbs, err := s.DatabaseNames(ctx)
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
@@ -40,7 +40,7 @@ func CollectionsDiscoveryHandler(_ context.Context, s Session, _ map[string]stri
 	lld := make([]colEntity, 0)
 
 	for _, db := range dbs {
-		collections, err := s.DB(db).CollectionNames()
+		collections, err := s.DB(db).CollectionNames(ctx)
 
 		sort.Strings(collections)
 

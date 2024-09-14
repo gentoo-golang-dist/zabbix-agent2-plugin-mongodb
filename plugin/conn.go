@@ -93,11 +93,11 @@ func (conn *MongoConn) DB(name string) handlers.Database {
 }
 
 // DatabaseNames returns a list of database names.
-func (conn *MongoConn) DatabaseNames() ([]string, error) {
+func (conn *MongoConn) DatabaseNames(ctx context.Context) ([]string, error) {
 	conn.checkConnection()
 
 	names, err := conn.session.Client().
-		ListDatabaseNames(context.Background(), bson.D{})
+		ListDatabaseNames(ctx, bson.D{})
 	if err != nil {
 		return nil, errs.Wrap(err, "failed to list database names")
 	}
@@ -105,10 +105,10 @@ func (conn *MongoConn) DatabaseNames() ([]string, error) {
 	return names, nil
 }
 
-func (conn *MongoConn) Ping() error {
+func (conn *MongoConn) Ping(ctx context.Context) error {
 	Impl.Debugf("executing ping for address: %s", conn.addr)
 	result := conn.session.Client().Database("admin").RunCommand(
-		context.Background(),
+		ctx,
 		&bson.D{
 			{Key: "ping", Value: 1},
 		},
@@ -135,8 +135,8 @@ func (d *MongoDatabase) C(name string) handlers.Collection {
 	return &MongoCollection{Collection: d.Collection(name)}
 }
 
-func (d *MongoDatabase) CollectionNames() (names []string, err error) {
-	return d.Database.ListCollectionNames(context.Background(), bson.D{})
+func (d *MongoDatabase) CollectionNames(ctx context.Context) (names []string, err error) {
+	return d.Database.ListCollectionNames(ctx, bson.D{})
 }
 
 // Run shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
@@ -174,9 +174,9 @@ func (c *MongoCollection) FindOne( //nolint:ireturn
 	}
 }
 
-func (q *MongoQuery) Count() (int, error) {
+func (q *MongoQuery) Count(ctx context.Context) (int, error) {
 	var in []any
-	err := q.Cursor.All(context.Background(), &in)
+	err := q.Cursor.All(ctx, &in)
 	if err != nil {
 		return 0, err
 	}
@@ -185,12 +185,12 @@ func (q *MongoQuery) Count() (int, error) {
 }
 
 // Get retrieves documents returned by the cursors and stores them in the result.
-func (q *MongoQuery) Get(result any) error {
+func (q *MongoQuery) Get(ctx context.Context, result any) error {
 	if q.Cursor.Err() != nil {
 		return q.Cursor.Err()
 	}
 
-	return q.Cursor.All(context.Background(), result)
+	return q.Cursor.All(ctx, result)
 }
 
 // GetSingle retrieves single document and stores it in the result.
@@ -524,7 +524,7 @@ func (conn *MongoConn) updateAccessTime() {
 
 // checkConnection implements db reconnection.
 func (conn *MongoConn) checkConnection() {
-	if err := conn.Ping(); err != nil {
+	if err := conn.Ping(context.Background()); err != nil {
 		Impl.Errf("Failed to ping connection - %q", conn.addr)
 		Impl.Debugf("Reconnect logic unimplemented")
 	}

@@ -52,7 +52,7 @@ func ShardsDiscoveryHandler(ctx context.Context, s Session, _ map[string]string)
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
 
-	err = q.Get(&shards)
+	err = q.Get(ctx, &shards)
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}

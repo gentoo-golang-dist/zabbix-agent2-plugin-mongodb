@@ -1,4 +1,3 @@
-// revive:disable
 /*
 ** Copyright (C) 2001-2024 Zabbix SIA
 **
@@ -53,7 +52,7 @@ func (conn *MockConn) DB(name string) Database {
 	return conn.dbs[name]
 }
 
-func (conn *MockConn) DatabaseNames() (names []string, err error) {
+func (conn *MockConn) DatabaseNames(_ context.Context) (names []string, err error) {
 	for _, db := range conn.dbs {
 		if db.name == mustFail {
 			return nil, zbxerr.ErrorCannotFetchData
@@ -65,14 +64,14 @@ func (conn *MockConn) DatabaseNames() (names []string, err error) {
 	return
 }
 
-func (*MockConn) Ping() error {
+func (*MockConn) Ping(_ context.Context) error {
 	return nil
 }
 
 type MockSession interface {
 	DB(name string) Database
-	DatabaseNames() (names []string, err error)
-	Ping() error
+	DatabaseNames(ctx context.Context) (names []string, err error)
+	Ping(_ context.Context) error
 }
 
 type MockMongoDatabase struct {
@@ -94,7 +93,7 @@ func (d *MockMongoDatabase) C(name string) Collection {
 	return d.collections[name]
 }
 
-func (d *MockMongoDatabase) CollectionNames() (names []string, err error) {
+func (d *MockMongoDatabase) CollectionNames(_ context.Context) (names []string, err error) {
 	for _, col := range d.collections {
 		if col.name == mustFail {
 			return nil, errors.New("fail")
@@ -198,11 +197,11 @@ func (q *MockMongoQuery) retrieve(result any) error {
 	return bson.Unmarshal(data, result)
 }
 
-func (*MockMongoQuery) Count() (int, error) {
+func (*MockMongoQuery) Count(_ context.Context) (int, error) {
 	return 1, nil
 }
 
-func (q *MockMongoQuery) Get(result any) error {
+func (q *MockMongoQuery) Get(_ context.Context, result any) error {
 	return q.retrieve(result)
 }
 

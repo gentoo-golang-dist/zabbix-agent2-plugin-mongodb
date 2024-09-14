@@ -218,7 +218,7 @@ var metrics = metric.MetricSet{
 }
 
 // handlerFunc defines an interface must be implemented by handlers.
-type handlerFunc func(ctx context.Context, s handlers.Session, params map[string]string) (res any, err error)
+type handlerFunc func(ctx context.Context, s handlers.Session, params map[string]string) (any, error)
 
 func init() {
 	err := plugin.RegisterMetrics(&Impl, Name, metrics.List()...)

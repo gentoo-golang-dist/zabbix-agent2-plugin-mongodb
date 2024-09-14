@@ -29,7 +29,7 @@ func JumboChunksHandler(ctx context.Context, s Session, _ map[string]string) (an
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
 
-	jumboChunks, err := q.Count()
+	jumboChunks, err := q.Count(ctx)
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
