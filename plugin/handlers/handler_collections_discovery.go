@@ -40,7 +40,8 @@ func CollectionsDiscoveryHandler(ctx context.Context, s Session, _ map[string]st
 	lld := make([]colEntity, 0)
 
 	for _, db := range dbs {
-		collections, err := s.DB(db).CollectionNames(ctx)
+		var collections []string
+		collections, err = s.DB(db).CollectionNames(ctx)
 
 		sort.Strings(collections)
 
