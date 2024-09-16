@@ -144,7 +144,7 @@ type MockMongoCollection struct {
 	queries map[any]*MockMongoQuery
 }
 
-// Find retrieves documents matching query. 
+// Find retrieves documents matching query.
 func (c *MockMongoCollection) Find(
 	_ context.Context,
 	query any,
@@ -163,7 +163,7 @@ func (c *MockMongoCollection) Find(
 	return c.queries[queryHash], nil
 }
 
-// FindOne retrieves single document matching query. 
+// FindOne retrieves single document matching query.
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
