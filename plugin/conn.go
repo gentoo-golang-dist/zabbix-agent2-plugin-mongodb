@@ -138,11 +138,13 @@ func (d *MongoDatabase) C(name string) handlers.Collection {
 
 // CollectionNames lists collection names in a DB.
 func (d *MongoDatabase) CollectionNames(ctx context.Context) ([]string, error) {
+	//nolint:wrapcheck
 	return d.Database.ListCollectionNames(ctx, bson.D{})
 }
 
 // Run shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
 func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
+	//nolint:wrapcheck
 	return d.Database.RunCommand(ctx, cmd).Decode(result)
 }
 
@@ -193,6 +195,7 @@ func (q *MongoQuery) Get(ctx context.Context, result any) error {
 		return q.Cursor.Err()
 	}
 
+	//nolint:wrapcheck
 	return q.Cursor.All(ctx, result)
 }
 
