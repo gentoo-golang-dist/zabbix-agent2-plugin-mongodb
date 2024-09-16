@@ -52,7 +52,10 @@ func (conn *MockConn) DB(name string) Database {
 	return conn.dbs[name]
 }
 
-func (conn *MockConn) DatabaseNames(_ context.Context) (names []string, err error) {
+// DatabaseNames returns mock DB names.
+func (conn *MockConn) DatabaseNames(_ context.Context) ([]string, error) {
+	names := make([]string, 0, len(conn.dbs))
+
 	for _, db := range conn.dbs {
 		if db.name == mustFail {
 			return nil, zbxerr.ErrorCannotFetchData
@@ -61,16 +64,17 @@ func (conn *MockConn) DatabaseNames(_ context.Context) (names []string, err erro
 		names = append(names, db.name)
 	}
 
-	return
+	return names, nil
 }
 
+// Ping does nothing as a mock function.
 func (*MockConn) Ping(_ context.Context) error {
 	return nil
 }
 
 type MockSession interface {
 	DB(name string) Database
-	DatabaseNames(ctx context.Context) (names []string, err error)
+	DatabaseNames(ctx context.Context) ([]string, error)
 	Ping(_ context.Context) error
 }
 
@@ -93,7 +97,10 @@ func (d *MockMongoDatabase) C(name string) Collection {
 	return d.collections[name]
 }
 
-func (d *MockMongoDatabase) CollectionNames(_ context.Context) (names []string, err error) {
+// CollectionNames returns all collection names.
+func (d *MockMongoDatabase) CollectionNames(_ context.Context) ([]string, error) {
+	names := make([]string, 0, len(d.collections))
+
 	for _, col := range d.collections {
 		if col.name == mustFail {
 			return nil, errors.New("fail")
@@ -102,9 +109,10 @@ func (d *MockMongoDatabase) CollectionNames(_ context.Context) (names []string, 
 		names = append(names, col.name)
 	}
 
-	return
+	return names, nil
 }
 
+// Run executed command with given mock function.
 func (d *MockMongoDatabase) Run(_ context.Context, cmd, result any) error {
 	if d.RunFunc == nil {
 		d.RunFunc = func(dbName, _ string) ([]byte, error) {
@@ -136,7 +144,7 @@ type MockMongoCollection struct {
 	queries map[any]*MockMongoQuery
 }
 
-//nolint:ireturn
+// Find retrieves documents matching query. 
 func (c *MockMongoCollection) Find(
 	_ context.Context,
 	query any,
@@ -155,7 +163,7 @@ func (c *MockMongoCollection) Find(
 	return c.queries[queryHash], nil
 }
 
-//nolint:ireturn
+// FindOne retrieves single document matching query. 
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
@@ -197,14 +205,17 @@ func (q *MockMongoQuery) retrieve(result any) error {
 	return bson.Unmarshal(data, result)
 }
 
+// Count mock function, retrieves fake document count (always 1).
 func (*MockMongoQuery) Count(_ context.Context) (int, error) {
 	return 1, nil
 }
 
+// Get mock function, retrieves fake result.
 func (q *MockMongoQuery) Get(_ context.Context, result any) error {
 	return q.retrieve(result)
 }
 
+// GetSingle mock function, retrieves fake single result.
 func (q *MockMongoQuery) GetSingle(result any) error {
 	return q.retrieve(result)
 }

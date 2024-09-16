@@ -42,6 +42,8 @@ type Plugin struct {
 }
 
 // Export metrics.
+//
+//nolint:gocyclo,cyclop
 func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.ContextProvider) (any, error) {
 	params, _, hc, err := metrics[key].EvalParams(rawParams, p.options.Sessions)
 	if err != nil {

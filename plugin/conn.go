@@ -105,6 +105,7 @@ func (conn *MongoConn) DatabaseNames(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
+// Ping checks if connection is alive.
 func (conn *MongoConn) Ping(ctx context.Context) error {
 	Impl.Debugf("executing ping for address: %s", conn.addr)
 	result := conn.session.Client().Database("admin").RunCommand(
@@ -135,7 +136,8 @@ func (d *MongoDatabase) C(name string) handlers.Collection {
 	return &MongoCollection{Collection: d.Collection(name)}
 }
 
-func (d *MongoDatabase) CollectionNames(ctx context.Context) (names []string, err error) {
+// CollectionNames lists collection names in a DB.
+func (d *MongoDatabase) CollectionNames(ctx context.Context) ([]string, error) {
 	return d.Database.ListCollectionNames(ctx, bson.D{})
 }
 
@@ -174,6 +176,7 @@ func (c *MongoCollection) FindOne( //nolint:ireturn
 	}
 }
 
+// Count the number of documents returned by query.
 func (q *MongoQuery) Count(ctx context.Context) (int, error) {
 	var in []any
 	err := q.Cursor.All(ctx, &in)
