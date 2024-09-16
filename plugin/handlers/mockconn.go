@@ -145,6 +145,8 @@ type MockMongoCollection struct {
 }
 
 // Find retrieves documents matching query.
+//
+//nolint:ireturn
 func (c *MockMongoCollection) Find(
 	_ context.Context,
 	query any,
@@ -164,6 +166,8 @@ func (c *MockMongoCollection) Find(
 }
 
 // FindOne retrieves single document matching query.
+//
+//nolint:ireturn
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
