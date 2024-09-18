@@ -166,8 +166,6 @@ func (c *MockMongoCollection) Find(
 }
 
 // FindOne retrieves single document matching query.
-//
-//nolint:ireturn
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
