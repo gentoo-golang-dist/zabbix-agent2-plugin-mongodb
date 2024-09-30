@@ -15,11 +15,11 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net"
 	"strings"
-	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -41,19 +41,18 @@ type shEntry struct {
 
 // ShardsDiscoveryHandler
 // https://docs.mongodb.com/manual/reference/method/sh.status/#sh.status
-func ShardsDiscoveryHandler(s Session, _ map[string]string) (interface{}, error) {
+func ShardsDiscoveryHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
 	var shards []shEntry
 
 	opts := options.Find()
 	opts.SetSort(bson.D{{Key: sortNatural, Value: 1}})
-	opts.SetMaxTime(time.Duration(s.GetMaxTimeMS()) * time.Millisecond)
 
-	q, err := s.DB("config").C("shards").Find(bson.M{}, opts)
+	q, err := s.DB("config").C("shards").Find(ctx, bson.M{}, opts)
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
 
-	err = q.Get(&shards)
+	err = q.Get(ctx, &shards)
 	if err != nil {
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
