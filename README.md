@@ -67,7 +67,7 @@ To configure plugins, use Zabbix agent configuration file.
 
 **Plugins.MongoDB.Timeout** — the amount of time to wait for a server to respond when connecting for the first time and on follow up 
 operations in the session.  
-Global item-type timeout (or individual item timeout) will override this value if it is smaller.
+Global item-type timeout (or individual item timeout) will override this value if it is greater.
 *Default value:* equals the global Timeout configuration parameter defined in Zabbix agent 2 configuration file.
 *Limits:* 1-30
 
