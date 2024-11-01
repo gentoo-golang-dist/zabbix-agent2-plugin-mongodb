@@ -21,7 +21,7 @@ the **agent** configuration file *zabbix_agent2.conf*.
 For example: 
 You should add the following option to the **plugin** configuration file:
 
-    Plugins.MongoDB.System.Path=/path/to/executable/mongodb
+    Plugins.MongoDB.System.Path=/usr/libexec/zabbix/zabbix-agent2-plugin-mongodb
 
 Then, the configuration file needs to be included in the main Zabbix agent 2 configuration file via the
 *Include* command.
