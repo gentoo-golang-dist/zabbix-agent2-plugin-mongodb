@@ -1,8 +1,18 @@
-Changes for 7.0.6rc1
+Changes for 7.0.7rc1
 
 New features:
 
 Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 7.0.6
+
+7.0.6rc1 was released as 7.0.6 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 7.0.6rc1
+
+7.0.5 was released as 7.0.6rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 7.0.5
@@ -12,7 +22,8 @@ Changes for 7.0.5
 --------------------------------------------------------------------------------
 Changes for 7.0.5rc1
 
-7.0.4 was released as 7.0.5rc1 without any changes
+New features:
+[ZBXNEXT-9281] added configurable item timeout support (dgoloscapov)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.4
@@ -22,7 +33,9 @@ Changes for 7.0.4
 --------------------------------------------------------------------------------
 Changes for 7.0.4rc1
 
-7.0.3 was released as 7.0.4rc1 without any changes
+Bug fixes:
+[ZBX-24245] fixed invalid Zabbix agent 2 and plugin protocol log message (esneiders)
+[ZBX-24619] updated atomic variables to be more safe (esneiders)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.3
@@ -166,11 +179,21 @@ Changes for 7.0.0alpha1
 [ZBX-21886] added support for compiling under windows with official file properties (MVekslers)
 
 --------------------------------------------------------------------------------
-Changes for 6.4.20rc1
+Changes for 6.4.21rc1
 
 New features:
 
 Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 6.4.20
+
+6.4.20rc1 was released as 6.4.20 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 6.4.20rc1
+
+6.4.19 was released as 6.4.20rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 6.4.19
@@ -373,11 +396,21 @@ Changes for 6.4.0beta6
 [ZBXNEXT-6942] added TLS support (esneiders)
 
 --------------------------------------------------------------------------------
-Changes for 6.0.36rc1
+Changes for 6.0.37rc1
 
 New features:
 
 Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 6.0.36
+
+6.0.36rc1 was released as 6.0.36 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 6.0.36rc1
+
+6.0.35 was released as 6.0.36rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 6.0.35
