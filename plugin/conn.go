@@ -406,12 +406,25 @@ func (c *ConnManager) createOptions(
 
 	opt := options.Client()
 
-	if connURI.User() != "" {
-		creds := options.Credential{}
-		creds.Username = connURI.User()
-		creds.Password = connURI.Password()
-		creds.PasswordSet = true
-		opt = opt.SetAuth(creds)
+	authMechanism := params[authMethod]
+
+	switch authMechanism {
+	case "MONGODB-X509":
+		if details.TlsConnect == disable {
+			return nil, errs.New("tls required but disabled for MONGODB-X509 authentication")
+		}
+
+		opt.SetAuth(options.Credential{
+			AuthMechanism: "MONGODB-X509",
+		})
+	default:
+		if connURI.User() != "" {
+			opt.SetAuth(options.Credential{
+				Username:    connURI.User(),
+				Password:    connURI.Password(),
+				PasswordSet: true,
+			})
+		}
 	}
 
 	if details.TlsConnect != disable {

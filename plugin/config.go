@@ -34,6 +34,7 @@ type Session struct {
 	URI         string `conf:"name=Uri,optional"`
 	Password    string `conf:"optional"`
 	User        string `conf:"optional"`
+	AuthMethod  string `conf:"name=AuthMethod,optional"`
 	TLSConnect  string `conf:"name=TLSConnect,optional"`
 	TLSCAFile   string `conf:"name=TLSCAFile,optional"`
 	TLSCertFile string `conf:"name=TLSCertFile,optional"`
@@ -75,7 +76,7 @@ func (*Plugin) Validate(options any) error {
 
 	err := conf.Unmarshal(options, &opts)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed unmarshalling config %w", err)
 	}
 
 	for _, s := range opts.Sessions {

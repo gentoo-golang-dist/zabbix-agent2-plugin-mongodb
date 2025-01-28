@@ -18,6 +18,7 @@ import (
 	"context"
 
 	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
+	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/metric"
 	"golang.zabbix.com/sdk/plugin"
 	"golang.zabbix.com/sdk/uri"
@@ -45,6 +46,7 @@ const (
 	tlsCAParam      = "TLSCAFile"
 	tlsCertParam    = "TLSCertFile"
 	tlsKeyParam     = "TLSKeyFile"
+	authMethod      = "AuthMethod"
 )
 
 var metricHandlers = map[string]handlerFunc{
@@ -68,23 +70,41 @@ var metricHandlers = map[string]handlerFunc{
 var (
 	paramURI = metric.NewConnParam(uriParam, "URI to connect or session name.").
 			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).WithSession().
-			WithValidator(uri.URIValidator{Defaults: handlers.UriDefaults, AllowedSchemes: []string{"tcp"}})
-	paramUser        = metric.NewConnParam("User", "MongoDB user.")
-	paramPassword    = metric.NewConnParam("Password", "User's password.")
-	paramDatabase    = metric.NewParam("Database", "Database name.").WithDefault("admin")
-	paramCollection  = metric.NewParam("Collection", "Collection name.").SetRequired()
+			WithValidator(uri.URIValidator{Defaults: handlers.UriDefaults, AllowedSchemes: []string{"tcp", "mongodb"}})
+	paramUser       = metric.NewConnParam("User", "MongoDB user.")
+	paramPassword   = metric.NewConnParam("Password", "User's password.")
+	paramDatabase   = metric.NewParam("Database", "Database name.").WithDefault("admin")
+	paramCollection = metric.NewParam("Collection", "Collection name.").SetRequired()
+	paramAuthMethod = metric.NewSessionOnlyParam(authMethod, "DB auth method.").
+			WithDefault("Default").WithValidator(strParamValidator{"Default", "MONGODB-X509"})
 	paramTLSConnect  = metric.NewSessionOnlyParam(tlsConnectParam, "DB connection encryption type.").WithDefault("")
 	paramTLSCaFile   = metric.NewSessionOnlyParam(tlsCAParam, "TLS ca file path.").WithDefault("")
 	paramTLSCertFile = metric.NewSessionOnlyParam(tlsCertParam, "TLS cert file path.").WithDefault("")
 	paramTLSKeyFile  = metric.NewSessionOnlyParam(tlsKeyParam, "TLS key file path.").WithDefault("")
 )
 
+type strParamValidator []string
+
+func (v strParamValidator) Validate(ps *string) error {
+	if ps == nil {
+		return errs.New("expected a string, got nil")
+	}
+
+	for _, str := range v {
+		if *ps == str {
+			return nil
+		}
+	}
+
+	return errs.Errorf("%q not in range of allowed params %q", *ps, v)
+}
+
 var metrics = metric.MetricSet{
 	keyCollectionStats: metric.New(
 		"Returns a variety of storage statistics for a given collection.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword, paramDatabase, paramCollection,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -93,7 +113,7 @@ var metrics = metric.MetricSet{
 		"Returns a list of discovered collections.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -102,7 +122,7 @@ var metrics = metric.MetricSet{
 		"Returns usage statistics for collections.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -110,7 +130,7 @@ var metrics = metric.MetricSet{
 	keyConfigDiscovery: metric.New(
 		"Returns a list of discovered config servers.",
 		[]*metric.Param{
-			paramURI, paramUser, paramPassword, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramURI, paramUser, paramPassword, paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -120,7 +140,7 @@ var metrics = metric.MetricSet{
 			"current database instance to other members of the sharded cluster or replica set.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -129,7 +149,7 @@ var metrics = metric.MetricSet{
 		"Returns statistics reflecting a given database system’s state.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword, paramDatabase,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -138,7 +158,7 @@ var metrics = metric.MetricSet{
 		"Returns a list of discovered databases.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -147,7 +167,7 @@ var metrics = metric.MetricSet{
 		"Returns count of jumbo chunks.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -156,7 +176,7 @@ var metrics = metric.MetricSet{
 		"Returns a status of the replica set, using data polled from the oplog.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -165,7 +185,7 @@ var metrics = metric.MetricSet{
 		"Test if connection is alive or not.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -174,7 +194,7 @@ var metrics = metric.MetricSet{
 		"Returns a current configuration of the replica set.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -184,7 +204,7 @@ var metrics = metric.MetricSet{
 			"where the method is run.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -193,7 +213,7 @@ var metrics = metric.MetricSet{
 		"Returns a database’s state.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -202,7 +222,7 @@ var metrics = metric.MetricSet{
 		"Returns a list of discovered shards present in the cluster.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
@@ -211,7 +231,7 @@ var metrics = metric.MetricSet{
 		"Returns database version.",
 		[]*metric.Param{
 			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
+			paramAuthMethod, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
 		},
 		false,
 	),
