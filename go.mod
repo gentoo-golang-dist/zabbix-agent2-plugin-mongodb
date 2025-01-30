@@ -1,11 +1,11 @@
 module golang.zabbix.com/plugin/mongodb
 
-go 1.19
+go 1.21
 
 require (
 	github.com/google/go-cmp v0.6.0
 	go.mongodb.org/mongo-driver v1.7.6
-	golang.zabbix.com/sdk v1.2.2-0.20241122075447-d37335558de2
+	golang.zabbix.com/sdk v1.2.2-0.20250130124604-26a4e8a31442
 )
 
 require (
