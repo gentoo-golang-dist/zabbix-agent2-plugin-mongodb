@@ -246,7 +246,7 @@ Changes for 7.0.0alpha2
 
 [ZBX-22868] fixed defaults when hardcoded value is provided (esneiders)
 
--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
 Changes for 7.0.0alpha1
 
 [ZBXNEXT-8330] updated with support for defaults (esneiders)
@@ -304,7 +304,13 @@ Changes for 6.4.18rc1
 --------------------------------------------------------------------------------
 Changes for 6.4.17
 
-6.4.16 was released as 6.4.17 without any changes
+6.4.17rc1 was released as 6.4.17 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 6.4.17rc1
+
+Bug fixes:
+[ZBX-24040] fixed memory leak on failed connections (esneiders)
 
 --------------------------------------------------------------------------------
 Changes for 6.4.16
