@@ -225,7 +225,8 @@ Changes for 7.0.5
 --------------------------------------------------------------------------------
 Changes for 7.0.5rc1
 
-7.0.4 was released as 7.0.5rc1 without any changes
+New features:
+[ZBXNEXT-9281] added configurable item timeout support (dgoloscapov)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.4
@@ -405,7 +406,7 @@ Changes for 6.4.20
 --------------------------------------------------------------------------------
 Changes for 6.4.20rc1
 
-6.4.19 was release as 6.4.20rc1 without any changes
+6.4.19 was released as 6.4.20rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 6.4.19
