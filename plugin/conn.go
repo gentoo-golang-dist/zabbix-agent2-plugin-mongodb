@@ -33,7 +33,6 @@ import (
 )
 
 const (
-	// connType
 	disable    = "not_tls"
 	require    = "required"
 	verifyCa   = "verify_ca"

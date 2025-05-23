@@ -8,7 +8,7 @@ You can extend it or create your own template to cater specific needs.
 
 ## Requirements
 * Zabbix Agent 2 version 6.0.0 or newer
-* Go >= 1.21 (required only to build from the source)
+* Go version 1.23 or newer (required only for building the plugin from the source)
 
 ## Supported versions
 * MongoDB, versions from 2.6 till 5.3
