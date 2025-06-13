@@ -20,9 +20,10 @@ import (
 	"os"
 
 	"golang.zabbix.com/plugin/mongodb/plugin"
+	"golang.zabbix.com/sdk/errs"
+	sdkplugin "golang.zabbix.com/sdk/plugin"
 	"golang.zabbix.com/sdk/plugin/container"
 	"golang.zabbix.com/sdk/plugin/flag"
-	"golang.zabbix.com/sdk/zbxerr"
 )
 
 const COPYRIGHT_MESSAGE = //
@@ -39,21 +40,31 @@ const (
 )
 
 func main() {
-	err := flag.HandleFlags(
-		plugin.Name,
-		os.Args[0],
-		COPYRIGHT_MESSAGE,
-		PLUGIN_VERSION_RC,
-		PLUGIN_VERSION_MAJOR,
-		PLUGIN_VERSION_MINOR,
-		PLUGIN_VERSION_PATCH,
-	)
+	args, err := flag.HandleFlags()
 	if err != nil {
-		if !errors.Is(err, zbxerr.ErrorOSExitZero) {
-			panic(fmt.Sprintf("failed to handle flags %s", err.Error()))
+		panic("failed to handle flags" + err.Error())
+	}
+
+	pluginInfo := &sdkplugin.Info{
+		Name:             plugin.Name,
+		BinName:          os.Args[0],
+		CopyrightMessage: COPYRIGHT_MESSAGE,
+		MajorVersion:     PLUGIN_VERSION_MAJOR,
+		MinorVersion:     PLUGIN_VERSION_MINOR,
+		PatchVersion:     PLUGIN_VERSION_PATCH,
+		Alphatag:         PLUGIN_VERSION_RC,
+	}
+
+	err = flag.DecideActionFromFlags(args, &plugin.Impl, pluginInfo, nil)
+
+	if err != nil {
+		if !errors.Is(err, errs.ErrExitGracefully) {
+			fmt.Fprintf(os.Stderr, "%s\n", err.Error())
+			os.Exit(1)
 		}
 
-		return
+		// exit gracefully if parameter supposed to exit after execution
+		os.Exit(0)
 	}
 
 	h, err := container.NewHandler(plugin.Impl.Name())
