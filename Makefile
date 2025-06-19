@@ -20,8 +20,6 @@ WINDRES_FLAGS := \
 	-D ZABBIX_VERSION_RC='\"$(lastword $(subst //nolint:revive,,$(shell findstr VERSION_RC $(TOPDIR)\main.go | findstr =)))\"' \
 	-D ZABBIX_VERSION_RC_NUM=1000
 endif
-else
-SHELL=/bin/bash
 endif
 
 RFLAGS := $(RFLAGS) --input-format=rc -O coff
