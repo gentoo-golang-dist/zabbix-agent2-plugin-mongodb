@@ -89,7 +89,7 @@ func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.Context
 
 	timeout := conn.getTimeout()
 
-	if timeout < time.Second*time.Duration(pluginCtx.Timeout()) {
+	if pluginCtx != nil && timeout < time.Second*time.Duration(pluginCtx.Timeout()) {
 		timeout = time.Second * time.Duration(pluginCtx.Timeout())
 	}
 
