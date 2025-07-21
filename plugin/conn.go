@@ -241,7 +241,7 @@ func (c *ConnManager) GetConnection(
 		return conn, nil
 	}
 
-	conn, err := c.create(ck, params)
+	conn, err := c.create(&ck, params)
 	if err != nil {
 		return nil, errs.Wrap(err, "failed to create new connection")
 	}
@@ -341,10 +341,10 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 
 // create creates a new connection with given credentials.
 func (c *ConnManager) create(
-	ck connKey, //nolint:gocritic
+	ck *connKey, //nolint:gocritic
 	params map[string]string,
 ) (*MongoConn, error) {
-	opt, err := c.createOptions(ck.uri, params)
+	opt, err := c.createOptions(ck, params)
 	if err != nil {
 		return nil, err
 	}
@@ -395,32 +395,32 @@ func (c *ConnManager) create(
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
 func (c *ConnManager) createOptions(
-	connURI uri.URI, //nolint:gocritic
+	ck *connKey, //nolint:gocritic
 	params map[string]string,
 ) (*options.ClientOptions, error) {
-	details, err := createTLS(params)
+	details, err := createTLS(ck, params)
 	if err != nil {
 		return nil, err
 	}
 
 	opt := options.Client()
 
-	if connURI.User() != "" {
+	if ck.uri.User() != "" {
 		creds := options.Credential{}
-		creds.Username = connURI.User()
-		creds.Password = connURI.Password()
+		creds.Username = ck.uri.User()
+		creds.Password = ck.uri.Password()
 		creds.PasswordSet = true
 		opt = opt.SetAuth(creds)
 	}
 
-	if details.TlsConnect != disable {
+	if details.TLSConnect != disable {
 		err := c.setTLSConfig(opt, details)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	opt.SetHosts([]string{connURI.Addr()})
+	opt.SetHosts([]string{ck.uri.Addr()})
 	opt.SetDirect(true)
 	opt.SetConnectTimeout(c.timeout)
 	opt.SetServerSelectionTimeout(c.timeout)
@@ -429,7 +429,7 @@ func (c *ConnManager) createOptions(
 	return opt, nil
 }
 
-func createTLS(params map[string]string) (*tlsconfig.Details, error) {
+func createTLS(ck *connKey, params map[string]string) (*tlsconfig.Details, error) {
 	var (
 		validateCA     = true
 		validateClient = false
@@ -442,22 +442,25 @@ func createTLS(params map[string]string) (*tlsconfig.Details, error) {
 
 	details := tlsconfig.NewDetails(
 		"",
-		tlsType,
-		params[tlsCAParam],
-		params[tlsCertParam],
-		params[tlsKeyParam],
-		params[uriParam],
-		disable,
-		require,
-		verifyCa,
-		verifyFull,
+		ck.rawUri,
+		tlsconfig.WithTLSServerName(ck.uri.Host()),
+		tlsconfig.WithTLSCaFile(ck.tlsCA),
+		tlsconfig.WithTLSCertFile(ck.tlsCert),
+		tlsconfig.WithTLSKeyFile(ck.tlsKey),
+		tlsconfig.WithTLSConnect(ck.tlsConnect),
+		tlsconfig.WithAllowedConnections(
+			disable,
+			require,
+			verifyCa,
+			verifyFull,
+		),
 	)
 
 	if tlsType == disable || tlsType == require {
 		validateCA = false
 	}
 
-	if details.TlsKeyFile != "" || details.TlsCertFile != "" {
+	if details.TLSKeyFile != "" || details.TLSCertFile != "" {
 		validateClient = true
 	}
 
@@ -473,53 +476,51 @@ func (c *ConnManager) setTLSConfig(
 	opt *options.ClientOptions,
 	details *tlsconfig.Details,
 ) error {
-	var cfg *tls.Config
-	var err error
+	var (
+		cfg *tls.Config
+		err error
+	)
 
-	switch details.TlsConnect {
+	switch details.TLSConnect {
 	case "required":
-		cfg, err = c.getRequiredTLSConfig(details)
+		if details.TLSCaFile != "" {
+			c.log.Warningf("server CA will not be verified for %s", details.TLSConnect)
+		}
+
+		details.Apply(
+			tlsconfig.WithTLSSkipVerify(true),
+			tlsconfig.WithTLSServerName(""),
+			tlsconfig.WithTLSCaFile(""),
+		)
+
+		cfg, err = details.GetTLSConfig()
 		if err != nil {
-			return err
+			return errs.Wrap(err, "failed to get TLS config for verify_ca connectionn")
 		}
 	case "verify_ca":
-		cfg, err = details.GetTLSConfig(true)
+		details.Apply(
+			tlsconfig.WithTLSSkipVerify(true),
+			tlsconfig.WithTLSServerName(""),
+		)
+
+		cfg, err = details.GetTLSConfig()
 		if err != nil {
-			return errs.Wrap(err, "failed to get TLS config for verify_ca connection")
+			return errs.Wrap(err, "failed to get TLS config for verify_ca connectionn")
 		}
 
-		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc(
-			"",
-			cfg.RootCAs,
-		)
+		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc("", cfg.RootCAs)
 	case "verify_full":
-		cfg, err = details.GetTLSConfig(false)
+		cfg, err = details.GetTLSConfig()
 		if err != nil {
 			return errs.Wrap(err, "failed to get TLS config for verify_full connection")
 		}
+
+		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc(cfg.ServerName, cfg.RootCAs)
 	}
 
 	opt.SetTLSConfig(cfg)
 
 	return nil
-}
-
-func (c *ConnManager) getRequiredTLSConfig(
-	details *tlsconfig.Details,
-) (*tls.Config, error) {
-	if details.TlsCaFile != "" {
-		c.log.Warningf(
-			"server CA will not be verified for %s",
-			details.TlsConnect,
-		)
-	}
-
-	clientCerts, err := details.LoadCertificates()
-	if err != nil {
-		return nil, err
-	}
-
-	return &tls.Config{Certificates: clientCerts, InsecureSkipVerify: true}, nil
 }
 
 // updateAccessTime updates the last time a connection was accessed.
