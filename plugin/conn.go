@@ -16,7 +16,6 @@ package plugin
 
 import (
 	"context"
-	"crypto/tls"
 	"sync"
 	"time"
 
@@ -241,7 +240,7 @@ func (c *ConnManager) GetConnection(
 		return conn, nil
 	}
 
-	conn, err := c.create(&ck, params)
+	conn, err := c.create(ck)
 	if err != nil {
 		return nil, errs.Wrap(err, "failed to create new connection")
 	}
@@ -251,11 +250,11 @@ func (c *ConnManager) GetConnection(
 
 // getConn returns a connection with given uri if it exists and also updates
 // lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) getConn(ck connKey) *MongoConn { //nolint:gocritic
+func (c *ConnManager) getConn(ck *connKey) *MongoConn { //nolint:gocritic
 	c.connectionsMu.Lock()
 	defer c.connectionsMu.Unlock()
 
-	conn, ok := c.connections[ck]
+	conn, ok := c.connections[*ck]
 	if !ok {
 		return nil
 	}
@@ -266,13 +265,13 @@ func (c *ConnManager) getConn(ck connKey) *MongoConn { //nolint:gocritic
 }
 
 func (c *ConnManager) setConn(
-	ck connKey, //nolint:gocritic
+	ck *connKey, //nolint:gocritic
 	conn *MongoConn,
 ) *MongoConn {
 	c.connectionsMu.Lock()
 	defer c.connectionsMu.Unlock()
 
-	existingConn, ok := c.connections[ck]
+	existingConn, ok := c.connections[*ck]
 	if ok {
 		err := closeSession(context.Background(), conn.session)
 		if err != nil {
@@ -284,7 +283,7 @@ func (c *ConnManager) setConn(
 		return existingConn
 	}
 
-	c.connections[ck] = conn
+	c.connections[*ck] = conn
 
 	return conn
 }
@@ -342,9 +341,8 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 // create creates a new connection with given credentials.
 func (c *ConnManager) create(
 	ck *connKey, //nolint:gocritic
-	params map[string]string,
 ) (*MongoConn, error) {
-	opt, err := c.createOptions(ck, params)
+	opt, err := c.createOptions(ck)
 	if err != nil {
 		return nil, err
 	}
@@ -396,13 +394,7 @@ func (c *ConnManager) create(
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
 func (c *ConnManager) createOptions(
 	ck *connKey, //nolint:gocritic
-	params map[string]string,
 ) (*options.ClientOptions, error) {
-	details, err := createTLS(ck, params)
-	if err != nil {
-		return nil, err
-	}
-
 	opt := options.Client()
 
 	if ck.uri.User() != "" {
@@ -413,11 +405,18 @@ func (c *ConnManager) createOptions(
 		opt = opt.SetAuth(creds)
 	}
 
-	if details.TLSConnect != disable {
-		err := c.setTLSConfig(opt, details)
+	if ck.tlsConnect != string(tlsconfig.Disabled) {
+		details, err := createTLS(ck)
 		if err != nil {
 			return nil, err
 		}
+
+		tlsConfig, err := details.GetTLSConfig()
+		if err != nil {
+			return nil, errs.Wrap(err, "failed to get TLS config")
+		}
+
+		opt = opt.SetTLSConfig(tlsConfig)
 	}
 
 	opt.SetHosts([]string{ck.uri.Addr()})
@@ -429,34 +428,33 @@ func (c *ConnManager) createOptions(
 	return opt, nil
 }
 
-func createTLS(ck *connKey, params map[string]string) (*tlsconfig.Details, error) {
+func createTLS(ck *connKey) (*tlsconfig.Details, error) {
 	var (
 		validateCA     = true
 		validateClient = false
-		tlsType        = params[tlsConnectParam]
 	)
 
-	if tlsType == "" {
-		tlsType = disable
+	connectionType, err := tlsconfig.NewTLSConnectionType(ck.tlsConnect)
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to parse TLS connection type")
 	}
 
 	details := tlsconfig.NewDetails(
 		"",
 		ck.rawUri,
-		tlsconfig.WithTLSServerName(ck.uri.Host()),
 		tlsconfig.WithTLSCaFile(ck.tlsCA),
 		tlsconfig.WithTLSCertFile(ck.tlsCert),
 		tlsconfig.WithTLSKeyFile(ck.tlsKey),
-		tlsconfig.WithTLSConnect(ck.tlsConnect),
+		tlsconfig.WithTLSConnect(connectionType),
 		tlsconfig.WithAllowedConnections(
-			disable,
+			string(tlsconfig.Disabled),
 			require,
 			verifyCa,
 			verifyFull,
 		),
 	)
 
-	if tlsType == disable || tlsType == require {
+	if ck.tlsConnect == string(tlsconfig.Disabled) || ck.tlsConnect == require {
 		validateCA = false
 	}
 
@@ -464,63 +462,12 @@ func createTLS(ck *connKey, params map[string]string) (*tlsconfig.Details, error
 		validateClient = true
 	}
 
-	err := details.Validate(validateCA, validateClient, validateClient)
+	err = details.Validate(validateCA, validateClient, validateClient)
 	if err != nil {
 		return nil, zbxerr.ErrorInvalidConfiguration.Wrap(err)
 	}
 
 	return &details, nil
-}
-
-func (c *ConnManager) setTLSConfig(
-	opt *options.ClientOptions,
-	details *tlsconfig.Details,
-) error {
-	var (
-		cfg *tls.Config
-		err error
-	)
-
-	switch details.TLSConnect {
-	case "required":
-		if details.TLSCaFile != "" {
-			c.log.Warningf("server CA will not be verified for %s", details.TLSConnect)
-		}
-
-		details.Apply(
-			tlsconfig.WithTLSSkipVerify(true),
-			tlsconfig.WithTLSServerName(""),
-			tlsconfig.WithTLSCaFile(""),
-		)
-
-		cfg, err = details.GetTLSConfig()
-		if err != nil {
-			return errs.Wrap(err, "failed to get TLS config for verify_ca connectionn")
-		}
-	case "verify_ca":
-		details.Apply(
-			tlsconfig.WithTLSSkipVerify(true),
-			tlsconfig.WithTLSServerName(""),
-		)
-
-		cfg, err = details.GetTLSConfig()
-		if err != nil {
-			return errs.Wrap(err, "failed to get TLS config for verify_ca connectionn")
-		}
-
-		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc("", cfg.RootCAs)
-	case "verify_full":
-		cfg, err = details.GetTLSConfig()
-		if err != nil {
-			return errs.Wrap(err, "failed to get TLS config for verify_full connection")
-		}
-
-		cfg.VerifyPeerCertificate = tlsconfig.VerifyPeerCertificateFunc(cfg.ServerName, cfg.RootCAs)
-	}
-
-	opt.SetTLSConfig(cfg)
-
-	return nil
 }
 
 // updateAccessTime updates the last time a connection was accessed.
@@ -547,13 +494,13 @@ func closeSession(ctx context.Context, session mongo.Session) error {
 	return nil
 }
 
-func createConnKey(uri uri.URI, params map[string]string) connKey {
+func createConnKey(uri uri.URI, params map[string]string) *connKey {
 	tlsType := params[tlsConnectParam]
-	if tlsType == "" {
-		tlsType = disable
+	if tlsType == "" || tlsType == disable {
+		tlsType = string(tlsconfig.Disabled)
 	}
 
-	return connKey{
+	return &connKey{
 		uri:        uri,
 		rawUri:     params[uriParam],
 		tlsConnect: tlsType,
