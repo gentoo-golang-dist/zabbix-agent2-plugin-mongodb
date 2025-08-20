@@ -18,6 +18,8 @@ import (
 	"context"
 
 	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
+	"golang.zabbix.com/sdk/errs"
+	"golang.zabbix.com/sdk/log"
 	"golang.zabbix.com/sdk/metric"
 	"golang.zabbix.com/sdk/plugin"
 	"golang.zabbix.com/sdk/uri"
@@ -220,8 +222,14 @@ var metrics = metric.MetricSet{
 // handlerFunc defines an interface must be implemented by handlers.
 type handlerFunc func(ctx context.Context, s handlers.Session, params map[string]string) (any, error)
 
-func init() {
-	err := plugin.RegisterMetrics(&Impl, Name, metrics.List()...)
+func init() { //todo remove init and global variable Impl
+	err := log.Open(log.Console, log.Info, "", 0)
+	if err != nil {
+		panic(errs.Wrap(err, "failed to open log"))
+	}
+
+	Impl.Logger = log.New(Name)
+	err = plugin.RegisterMetrics(&Impl, Name, metrics.List()...)
 	if err != nil {
 		panic(err)
 	}
