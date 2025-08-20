@@ -228,7 +228,7 @@ func NewConnManager(
 
 // GetConnection returns an existing connection or creates a new one.
 func (c *ConnManager) GetConnection(
-	connURI uri.URI, //nolint:gocritic
+	connURI *uri.URI,
 	params map[string]string,
 ) (*MongoConn, error) {
 	ck := createConnKey(connURI, params)
@@ -250,7 +250,7 @@ func (c *ConnManager) GetConnection(
 
 // getConn returns a connection with given uri if it exists and also updates
 // lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) getConn(ck *connKey) *MongoConn { //nolint:gocritic
+func (c *ConnManager) getConn(ck *connKey) *MongoConn {
 	c.connectionsMu.Lock()
 	defer c.connectionsMu.Unlock()
 
@@ -265,7 +265,7 @@ func (c *ConnManager) getConn(ck *connKey) *MongoConn { //nolint:gocritic
 }
 
 func (c *ConnManager) setConn(
-	ck *connKey, //nolint:gocritic
+	ck *connKey,
 	conn *MongoConn,
 ) *MongoConn {
 	c.connectionsMu.Lock()
@@ -340,7 +340,7 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 
 // create creates a new connection with given credentials.
 func (c *ConnManager) create(
-	ck *connKey, //nolint:gocritic
+	ck *connKey,
 ) (*MongoConn, error) {
 	opt, err := c.createOptions(ck)
 	if err != nil {
@@ -393,7 +393,7 @@ func (c *ConnManager) create(
 
 // get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
 func (c *ConnManager) createOptions(
-	ck *connKey, //nolint:gocritic
+	ck *connKey,
 ) (*options.ClientOptions, error) {
 	opt := options.Client()
 
@@ -494,14 +494,14 @@ func closeSession(ctx context.Context, session mongo.Session) error {
 	return nil
 }
 
-func createConnKey(uri uri.URI, params map[string]string) *connKey {
+func createConnKey(u *uri.URI, params map[string]string) *connKey {
 	tlsType := params[tlsConnectParam]
 	if tlsType == "" || tlsType == disable {
 		tlsType = string(tlsconfig.Disabled)
 	}
 
 	return &connKey{
-		uri:        uri,
+		uri:        *u,
 		rawUri:     params[uriParam],
 		tlsConnect: tlsType,
 		tlsCA:      params[tlsCAParam],
