@@ -5,7 +5,7 @@ go 1.23.0
 require (
 	github.com/google/go-cmp v0.6.0
 	go.mongodb.org/mongo-driver v1.7.6
-	golang.zabbix.com/sdk v1.2.2-0.20250820065059-02a8663d48d2
+	golang.zabbix.com/sdk v1.2.2-0.20251003101756-434e7c668e17
 )
 
 require (
