@@ -5,11 +5,21 @@ New features:
 Bug fixes:
 
 --------------------------------------------------------------------------------
-Changes for 7.4.3rc1
+Changes for 7.4.4rc1
 
 New features:
 
 Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 7.4.3
+
+7.4.3rc1 was released as 7.4.3 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 7.4.3rc1
+
+7.4.2 was released as 7.4.3rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 7.4.2
@@ -67,11 +77,21 @@ Changes for 7.4.0alpha1
 7.2.4rc1 was released as 7.4.0alpha1 without any changes
 
 --------------------------------------------------------------------------------
-Changes for 7.2.13rc1
+Changes for 7.2.14rc1
 
 New features:
 
 Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 7.2.13
+
+7.2.13rc1 was released as 7.2.13 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 7.2.13rc1
+
+7.2.12 was released as 7.2.13rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 7.2.12
@@ -227,11 +247,21 @@ New features:
 [ZBXNEXT-9281] added configurable item timeout support (dgoloscapov)
 
 --------------------------------------------------------------------------------
-Changes for 7.0.19rc1
+Changes for 7.0.20rc1
 
 New features:
 
 Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 7.0.19
+
+7.0.19rc1 was released as 7.0.19 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 7.0.19rc1
+
+7.0.18 was released as 7.0.19rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 7.0.18
@@ -777,11 +807,21 @@ Changes for 6.4.0beta6
 [ZBXNEXT-6942] added TLS support (esneiders)
 
 --------------------------------------------------------------------------------
-Changes for 6.0.42rc1
+Changes for 6.0.43rc1
 
 New features:
 
 Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 6.0.42
+
+6.0.42rc1 was released as 6.0.42 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 6.0.42rc1
+
+6.0.41 was released as 6.0.42rc1 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 6.0.41
