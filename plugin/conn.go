@@ -16,6 +16,7 @@ package plugin
 
 import (
 	"context"
+	"strconv"
 	"sync"
 	"time"
 
@@ -75,8 +76,14 @@ type ConnManager struct {
 }
 
 type connKey struct {
-	uri        uri.URI
-	rawUri     string
+	uri            uri.URI
+	rawUri         string
+	direct         bool
+	authMechanism  string
+	authSource     string
+	replicaSet     string
+	readPreference string
+
 	tlsConnect string
 	tlsCA      string
 	tlsCert    string
@@ -402,6 +409,8 @@ func (c *ConnManager) createOptions(
 		creds.Username = ck.uri.User()
 		creds.Password = ck.uri.Password()
 		creds.PasswordSet = true
+		creds.AuthMechanism = ck.authMechanism
+		creds.AuthSource = ck.authSource
 		opt = opt.SetAuth(creds)
 	}
 
@@ -419,11 +428,32 @@ func (c *ConnManager) createOptions(
 		opt = opt.SetTLSConfig(tlsConfig)
 	}
 
+	if ck.uri.Scheme() == "tcp" {
+		opt.SetDirect(true)
+	}
+
 	opt.SetHosts([]string{ck.uri.Addr()})
-	opt.SetDirect(true)
+
 	opt.SetConnectTimeout(c.timeout)
 	opt.SetServerSelectionTimeout(c.timeout)
 	opt.SetMaxPoolSize(1)
+	opt.SetReplicaSet(ck.replicaSet)
+
+	preferredMode, err := readpref.ModeFromString(ck.readPreference)
+	if err != nil {
+		preferredMode = readpref.PrimaryMode
+	}
+
+	readPreference, err := readpref.New(preferredMode)
+	if err != nil {
+		readPreference = readpref.Primary()
+	}
+
+	opt.SetReadPreference(readPreference)
+
+	if ck.uri.Scheme() != "tcp" {
+		opt.ApplyURI(ck.rawUri)
+	}
 
 	return opt, nil
 }
@@ -500,9 +530,17 @@ func createConnKey(u *uri.URI, params map[string]string) *connKey {
 		tlsType = string(tlsconfig.Disabled)
 	}
 
+	direct, _ := strconv.ParseBool(params[directParam])
+
 	return &connKey{
-		uri:        *u,
-		rawUri:     params[uriParam],
+		uri:            *u,
+		rawUri:         params[uriParam],
+		direct:         direct,
+		authMechanism:  params[authMechanismParam],
+		authSource:     params[authSourceParam],
+		replicaSet:     params[replicaSetParam],
+		readPreference: params[readPreferenceParam],
+
 		tlsConnect: tlsType,
 		tlsCA:      params[tlsCAParam],
 		tlsCert:    params[tlsCertParam],
