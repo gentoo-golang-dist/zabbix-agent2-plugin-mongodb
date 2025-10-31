@@ -31,9 +31,15 @@ const (
 var validTLSOptions = []string{empty, req, reqCa, reqFull}
 
 type Session struct {
-	URI         string `conf:"name=Uri,optional"`
-	Password    string `conf:"optional"`
-	User        string `conf:"optional"`
+	URI            string `conf:"name=Uri,optional"`
+	Password       string `conf:"optional"`
+	User           string `conf:"optional"`
+	Direct         string `conf:"optional"`
+	AuthMechanism  string `conf:"optional"`
+	AuthSource     string `conf:"optional"`
+	ReplicaSet     string `conf:"optional"`
+	ReadPreference string `conf:"optional"`
+
 	TLSConnect  string `conf:"name=TLSConnect,optional"`
 	TLSCAFile   string `conf:"name=TLSCAFile,optional"`
 	TLSCertFile string `conf:"name=TLSCertFile,optional"`
@@ -81,6 +87,20 @@ func (*Plugin) Validate(options any) error {
 	for _, s := range opts.Sessions {
 		if !contains(validTLSOptions, s.TLSConnect) {
 			return fmt.Errorf("incorrect tls connection type %s", s.TLSConnect)
+		}
+
+		if s.Direct == "true" {
+			if s.ReplicaSet != "" ||
+				s.ReadPreference != "" {
+				return fmt.Errorf("cannot use direct connection in conjuction with ReplicaSet or ReadPreference")
+			}
+		}
+	}
+
+	if opts.Default.Direct == "true" {
+		if opts.Default.ReplicaSet != "" ||
+			opts.Default.ReadPreference != "" {
+			return fmt.Errorf("cannot use direct connection in conjuction with ReplicaSet or ReadPreference")
 		}
 	}
 

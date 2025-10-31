@@ -1,0 +1,117 @@
+package plugin
+
+import (
+	"strconv"
+
+	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"golang.zabbix.com/sdk/errs"
+	"golang.zabbix.com/sdk/tlsconfig"
+	"golang.zabbix.com/sdk/uri"
+	"golang.zabbix.com/sdk/zbxerr"
+)
+
+type connKey struct {
+	uri            uri.URI
+	rawUri         string
+	direct         bool
+	authMechanism  string
+	authSource     string
+	replicaSet     string
+	readPreference *readpref.ReadPref
+
+	tlsConnect string
+	tlsCA      string
+	tlsCert    string
+	tlsKey     string
+}
+
+func newConnKey(u *uri.URI, params map[string]string) *connKey {
+	tlsType := params[tlsConnectParam]
+	if tlsType == "" || tlsType == disable {
+		tlsType = string(tlsconfig.Disabled)
+	}
+
+	direct, err := strconv.ParseBool(params[directParam])
+	if err != nil {
+		direct = false
+	}
+
+	preferredMode, err := readpref.ModeFromString(params[readPreferenceParam])
+	if err != nil {
+		preferredMode = readpref.PrimaryMode
+	}
+
+	readPreference, err := readpref.New(preferredMode)
+	if err != nil {
+		readPreference = readpref.Primary()
+	}
+
+	return &connKey{
+		uri:            *u,
+		rawUri:         params[uriParam],
+		direct:         direct,
+		authMechanism:  params[authMechanismParam],
+		authSource:     params[authSourceParam],
+		replicaSet:     params[replicaSetParam],
+		readPreference: readPreference,
+
+		tlsConnect: tlsType,
+		tlsCA:      params[tlsCAParam],
+		tlsCert:    params[tlsCertParam],
+		tlsKey:     params[tlsKeyParam],
+	}
+}
+
+func (k *connKey) createTLS() (*tlsconfig.Details, error) {
+	var (
+		validateCA     = true
+		validateClient = false
+	)
+
+	connectionType, err := tlsconfig.NewTLSConnectionType(k.tlsConnect)
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to parse TLS connection type")
+	}
+
+	details := tlsconfig.NewDetails(
+		"",
+		k.rawUri,
+		tlsconfig.WithTLSCaFile(k.tlsCA),
+		tlsconfig.WithTLSCertFile(k.tlsCert),
+		tlsconfig.WithTLSKeyFile(k.tlsKey),
+		tlsconfig.WithTLSConnect(connectionType),
+		tlsconfig.WithAllowedConnections(
+			string(tlsconfig.Disabled),
+			require,
+			verifyCa,
+			verifyFull,
+		),
+	)
+
+	if k.tlsConnect == string(tlsconfig.Disabled) || k.tlsConnect == require {
+		validateCA = false
+	}
+
+	if details.TLSKeyFile != "" || details.TLSCertFile != "" {
+		validateClient = true
+	}
+
+	err = details.Validate(validateCA, validateClient, validateClient)
+	if err != nil {
+		return nil, zbxerr.ErrorInvalidConfiguration.Wrap(err)
+	}
+
+	return &details, nil
+}
+
+func (k *connKey) hasAuth() bool {
+	if k.authMechanism != "" {
+		return true
+	}
+
+	if k.uri.User() != "" {
+		return true
+	}
+
+	return false
+}
