@@ -77,31 +77,53 @@ var (
 	paramURI = metric.NewConnParam(uriParam, "URI to connect or session name.").
 			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).
 			WithSession().
-			WithValidator(uri.URIValidator{Defaults: handlers.UriDefaults, AllowedSchemes: []string{"tcp", "mongodb", "mongodb+srv"}})
+			WithValidator(uri.URIValidator{
+			Defaults:       handlers.UriDefaults,
+			AllowedSchemes: []string{"tcp", "mongodb", "mongodb+srv"}, //tcp is legacy implementation
+		})
 
-	paramUser = metric.NewConnParam("User", "MongoDB user.").
-			WithDefault("gouser") //todo remove
+	paramUser = metric.NewConnParam("User", "MongoDB user.")
 
-	paramPassword = metric.NewConnParam("Password", "User's password.").
-			WithDefault("gopassword") //todo remove
+	paramPassword = metric.NewConnParam("Password", "User's password.")
 
 	paramDirect = metric.NewConnParam("Direct", "Direct connection.").
-			WithDefault("true").
-			WithValidator(metric.SetValidator{Set: []string{"true", "false"}, CaseInsensitive: true})
+			WithDefault("false").
+			WithValidator(metric.SetValidator{
+			Set:             []string{"true", "false"},
+			CaseInsensitive: false,
+		})
 
 	paramAuthMechanism = metric.NewConnParam("AuthMechanism", "Auth mechanism.").
-				WithDefault("SCRAM-SHA-256").
-				WithValidator(metric.SetValidator{Set: []string{"SCRAM-SHA-1", "SCRAM-SHA-256", "MONGODB-X509"}, CaseInsensitive: false})
+				WithDefault("MONGODB-X509").
+				WithValidator(metric.SetValidator{
+			Set: []string{
+				"",
+				"SCRAM-SHA-1",
+				"SCRAM-SHA-256",
+				"MONGODB-X509",
+			},
+			CaseInsensitive: false,
+		})
 
 	paramAuthSource = metric.NewConnParam("AuthSource", "Auth mechanism.").
 			WithDefault("admin")
 
 	paramReplicaSet = metric.NewConnParam("ReplicaSet", "Replica set.").
-			WithDefault("rs0")
+			WithDefault("")
 
 	paramReadPreference = metric.NewConnParam("ReadPreference", "Read preferences.").
-				WithDefault("PrimaryMode").
-				WithValidator(metric.SetValidator{Set: []string{"PrimaryMode", "PrimaryPreferredMode", "SecondaryMode", "SecondaryPreferredMode", "SecondaryPreferredMode"}, CaseInsensitive: true})
+				WithDefault("").
+				WithValidator(metric.SetValidator{
+			Set: []string{
+				"",
+				"PrimaryMode",
+				"PrimaryPreferredMode",
+				"SecondaryMode",
+				"SecondaryPreferredMode",
+				"SecondaryPreferredMode",
+			},
+			CaseInsensitive: false,
+		})
 
 	paramDatabase = metric.NewParam("Database", "Database name.").
 			WithDefault("admin")

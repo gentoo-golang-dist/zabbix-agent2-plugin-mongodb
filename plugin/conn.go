@@ -16,7 +16,7 @@ package plugin
 
 import (
 	"context"
-	"strconv"
+	"fmt"
 	"sync"
 	"time"
 
@@ -29,7 +29,6 @@ import (
 	"golang.zabbix.com/sdk/log"
 	"golang.zabbix.com/sdk/tlsconfig"
 	"golang.zabbix.com/sdk/uri"
-	"golang.zabbix.com/sdk/zbxerr"
 )
 
 const (
@@ -73,21 +72,6 @@ type ConnManager struct {
 	timeout       time.Duration
 	Destroy       context.CancelFunc
 	log           log.Logger
-}
-
-type connKey struct {
-	uri            uri.URI
-	rawUri         string
-	direct         bool
-	authMechanism  string
-	authSource     string
-	replicaSet     string
-	readPreference string
-
-	tlsConnect string
-	tlsCA      string
-	tlsCert    string
-	tlsKey     string
 }
 
 // DB shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
@@ -238,7 +222,7 @@ func (c *ConnManager) GetConnection(
 	connURI *uri.URI,
 	params map[string]string,
 ) (*MongoConn, error) {
-	ck := createConnKey(connURI, params)
+	ck := newConnKey(connURI, params)
 
 	conn := c.getConn(ck)
 	if conn != nil {
@@ -404,18 +388,25 @@ func (c *ConnManager) createOptions(
 ) (*options.ClientOptions, error) {
 	opt := options.Client()
 
-	if ck.uri.User() != "" {
-		creds := options.Credential{}
-		creds.Username = ck.uri.User()
-		creds.Password = ck.uri.Password()
-		creds.PasswordSet = true
-		creds.AuthMechanism = ck.authMechanism
-		creds.AuthSource = ck.authSource
+	if ck.hasAuth() {
+		passwordSet := false
+		if ck.uri.User() != "" {
+			passwordSet = true
+		}
+
+		creds := options.Credential{
+			Username:      ck.uri.User(),
+			Password:      ck.uri.Password(),
+			AuthMechanism: ck.authMechanism,
+			PasswordSet:   passwordSet,
+			AuthSource:    ck.authSource,
+		}
+
 		opt = opt.SetAuth(creds)
 	}
 
 	if ck.tlsConnect != string(tlsconfig.Disabled) {
-		details, err := createTLS(ck)
+		details, err := ck.createTLS()
 		if err != nil {
 			return nil, err
 		}
@@ -428,76 +419,26 @@ func (c *ConnManager) createOptions(
 		opt = opt.SetTLSConfig(tlsConfig)
 	}
 
-	if ck.uri.Scheme() == "tcp" {
-		opt.SetDirect(true)
-	}
-
 	opt.SetHosts([]string{ck.uri.Addr()})
 
 	opt.SetConnectTimeout(c.timeout)
 	opt.SetServerSelectionTimeout(c.timeout)
-	opt.SetMaxPoolSize(1)
 	opt.SetReplicaSet(ck.replicaSet)
+	opt.SetReadPreference(ck.readPreference)
 
-	preferredMode, err := readpref.ModeFromString(ck.readPreference)
-	if err != nil {
-		preferredMode = readpref.PrimaryMode
-	}
-
-	readPreference, err := readpref.New(preferredMode)
-	if err != nil {
-		readPreference = readpref.Primary()
-	}
-
-	opt.SetReadPreference(readPreference)
-
-	if ck.uri.Scheme() != "tcp" {
+	// due to legacy implementation of direct being true by default and tcp:// scheme being only one that is allowed,
+	// such switch case has been added to support old type of the configuration.
+	switch ck.uri.Scheme() {
+	case "tcp":
+		opt.SetDirect(true)
+	case "mongodb", "mongodb+srv":
+		opt.SetDirect(ck.direct)
 		opt.ApplyURI(ck.rawUri)
+	default:
+		return nil, fmt.Errorf("unsupported URI scheme: %s", ck.uri.Scheme())
 	}
 
 	return opt, nil
-}
-
-func createTLS(ck *connKey) (*tlsconfig.Details, error) {
-	var (
-		validateCA     = true
-		validateClient = false
-	)
-
-	connectionType, err := tlsconfig.NewTLSConnectionType(ck.tlsConnect)
-	if err != nil {
-		return nil, errs.Wrap(err, "failed to parse TLS connection type")
-	}
-
-	details := tlsconfig.NewDetails(
-		"",
-		ck.rawUri,
-		tlsconfig.WithTLSCaFile(ck.tlsCA),
-		tlsconfig.WithTLSCertFile(ck.tlsCert),
-		tlsconfig.WithTLSKeyFile(ck.tlsKey),
-		tlsconfig.WithTLSConnect(connectionType),
-		tlsconfig.WithAllowedConnections(
-			string(tlsconfig.Disabled),
-			require,
-			verifyCa,
-			verifyFull,
-		),
-	)
-
-	if ck.tlsConnect == string(tlsconfig.Disabled) || ck.tlsConnect == require {
-		validateCA = false
-	}
-
-	if details.TLSKeyFile != "" || details.TLSCertFile != "" {
-		validateClient = true
-	}
-
-	err = details.Validate(validateCA, validateClient, validateClient)
-	if err != nil {
-		return nil, zbxerr.ErrorInvalidConfiguration.Wrap(err)
-	}
-
-	return &details, nil
 }
 
 // updateAccessTime updates the last time a connection was accessed.
@@ -522,28 +463,4 @@ func closeSession(ctx context.Context, session mongo.Session) error {
 	}
 
 	return nil
-}
-
-func createConnKey(u *uri.URI, params map[string]string) *connKey {
-	tlsType := params[tlsConnectParam]
-	if tlsType == "" || tlsType == disable {
-		tlsType = string(tlsconfig.Disabled)
-	}
-
-	direct, _ := strconv.ParseBool(params[directParam])
-
-	return &connKey{
-		uri:            *u,
-		rawUri:         params[uriParam],
-		direct:         direct,
-		authMechanism:  params[authMechanismParam],
-		authSource:     params[authSourceParam],
-		replicaSet:     params[replicaSetParam],
-		readPreference: params[readPreferenceParam],
-
-		tlsConnect: tlsType,
-		tlsCA:      params[tlsCAParam],
-		tlsCert:    params[tlsCertParam],
-		tlsKey:     params[tlsKeyParam],
-	}
 }
