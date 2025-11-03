@@ -15,9 +15,8 @@
 package plugin
 
 import (
-	"fmt"
-
 	"golang.zabbix.com/sdk/conf"
+	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/plugin"
 )
 
@@ -86,13 +85,13 @@ func (*Plugin) Validate(options any) error {
 
 	for _, s := range opts.Sessions {
 		if !contains(validTLSOptions, s.TLSConnect) {
-			return fmt.Errorf("incorrect tls connection type %s", s.TLSConnect)
+			return errs.Errorf("incorrect tls connection type %s", s.TLSConnect)
 		}
 
 		if s.Direct == "true" {
 			if s.ReplicaSet != "" ||
 				s.ReadPreference != "" {
-				return fmt.Errorf("cannot use direct connection in conjuction with ReplicaSet or ReadPreference")
+				return errs.New("cannot use direct connection in conjunction with ReplicaSet or ReadPreference")
 			}
 		}
 	}
@@ -100,7 +99,7 @@ func (*Plugin) Validate(options any) error {
 	if opts.Default.Direct == "true" {
 		if opts.Default.ReplicaSet != "" ||
 			opts.Default.ReadPreference != "" {
-			return fmt.Errorf("cannot use direct connection in conjuction with ReplicaSet or ReadPreference")
+			return errs.New("cannot use direct connection in conjunction with ReplicaSet or ReadPreference")
 		}
 	}
 

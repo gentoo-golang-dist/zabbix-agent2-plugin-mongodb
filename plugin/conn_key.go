@@ -12,7 +12,7 @@ import (
 
 type connKey struct {
 	uri            uri.URI
-	rawUri         string
+	rawURI         string
 	direct         bool
 	authMechanism  string
 	authSource     string
@@ -48,7 +48,7 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 
 	return &connKey{
 		uri:            *u,
-		rawUri:         params[uriParam],
+		rawURI:         params[uriParam],
 		direct:         direct,
 		authMechanism:  params[authMechanismParam],
 		authSource:     params[authSourceParam],
@@ -75,7 +75,7 @@ func (k *connKey) createTLS() (*tlsconfig.Details, error) {
 
 	details := tlsconfig.NewDetails(
 		"",
-		k.rawUri,
+		k.rawURI,
 		tlsconfig.WithTLSCaFile(k.tlsCA),
 		tlsconfig.WithTLSCertFile(k.tlsCert),
 		tlsconfig.WithTLSKeyFile(k.tlsKey),
@@ -98,7 +98,7 @@ func (k *connKey) createTLS() (*tlsconfig.Details, error) {
 
 	err = details.Validate(validateCA, validateClient, validateClient)
 	if err != nil {
-		return nil, zbxerr.ErrorInvalidConfiguration.Wrap(err)
+		return nil, errs.WrapConst(err, zbxerr.ErrorInvalidConfiguration)
 	}
 
 	return &details, nil
