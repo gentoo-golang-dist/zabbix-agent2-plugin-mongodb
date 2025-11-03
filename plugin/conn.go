@@ -16,7 +16,6 @@ package plugin
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"time"
 
@@ -433,9 +432,9 @@ func (c *ConnManager) createOptions(
 		opt.SetDirect(true)
 	case "mongodb", "mongodb+srv":
 		opt.SetDirect(ck.direct)
-		opt.ApplyURI(ck.rawUri)
+		opt.ApplyURI(ck.rawURI)
 	default:
-		return nil, fmt.Errorf("unsupported URI scheme: %s", ck.uri.Scheme())
+		return nil, errs.Errorf("unsupported URI scheme: %s", ck.uri.Scheme())
 	}
 
 	return opt, nil
