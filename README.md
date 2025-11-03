@@ -124,17 +124,19 @@ It's is a more secure way to store credentials compared to item keys or macros.
 For example, if you have two MongoDB instances: "Prod" and "Test", 
 you should add the following options to the plugin configuration file:   
 
-    Plugins.MongoDB.Sessions.Prod.Uri=tcp://192.168.1.1:27017
-    Plugins.MongoDB.Sessions.Prod.User=<UserForProd>
-    Plugins.MongoDB.Sessions.Prod.Password=<PasswordForProd>
+    Plugins.MongoDB.Sessions.Prod.Uri=mongodb+srv://mongodb.prod
+    Plugins.MongoDB.Sessions.Prod.ReplicaSet=rs0-prod
+    Plugins.MongoDB.Sessions.Prod.AuthMechanism=MONGODB-X509
     Plugins.MongoDB.Sessions.Prod.TLSConnect=verify_full
     Plugins.MongoDB.Sessions.Prod.TLSCAFile=/path/to/ca_file
     Plugins.MongoDB.Sessions.Prod.TLSCertFile=/path/to/cert_file
     Plugins.MongoDB.Sessions.Prod.TLSKeyFile=/path/to/key_file
 
-    Plugins.MongoDB.Sessions.Test.Uri=tcp://192.168.0.1:27017
+    Plugins.MongoDB.Sessions.Test.Uri=mongodb://mongodb.local:27017
     Plugins.MongoDB.Sessions.Test.User=<UserForTest>
     Plugins.MongoDB.Sessions.Test.Password=<PasswordForTest>
+    Plugins.MongoDB.Sessions.Test.AuthMechanism=SCRAM-SHA-256
+    Plugins.MongoDB.Sessions.Test.AuthSource=admin
     Plugins.MongoDB.Sessions.Test.TLSConnect=verify_ca
     Plugins.MongoDB.Sessions.Test.TLSCAFile=/path/to/ca_file
     Plugins.MongoDB.Sessions.Test.TLSCertFile=/path/to/cert_file
