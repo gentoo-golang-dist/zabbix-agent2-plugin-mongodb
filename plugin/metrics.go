@@ -55,6 +55,7 @@ const (
 	tlsKeyParam     = "TLSKeyFile"
 )
 
+//nolint:gochecknoglobals // these variables are used as constants.
 var metricHandlers = map[string]handlerFunc{
 	keyCollectionStats:      handlers.CollectionStatsHandler,
 	keyCollectionsDiscovery: handlers.CollectionsDiscoveryHandler,
@@ -73,7 +74,7 @@ var metricHandlers = map[string]handlerFunc{
 	keyVersion:              handlers.VersionHandler,
 }
 
-//nolint:gochecknoglobals // used as consts
+//nolint:gochecknoglobals // these variables are used as constants.
 var (
 	paramURI = metric.NewConnParam(uriParam, "URI to connect or session name.").
 			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).
@@ -95,7 +96,7 @@ var (
 		})
 
 	paramAuthMechanism = metric.NewConnParam("AuthMechanism", "Auth mechanism.").
-				WithDefault("MONGODB-X509").
+				WithDefault("").
 				WithValidator(metric.SetValidator{
 			Set: []string{
 				"",

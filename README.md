@@ -71,8 +71,37 @@ Global item-type timeout (or individual item timeout) will override this value i
 *Default value:* equals the global Timeout configuration parameter defined in Zabbix agent 2 configuration file.
 *Limits:* 1-30
 
-**Plugins.MongoDB.Sessions.<session_name>.TLSConnect** — encryption type for MongoDB connection. 
-"*" should be replaced with a session name. 
+**Plugins.MongoDB.Sessions.<session_name>.Uri** — Uri to connect. 
+*Default value:* tcp://127.0.0.1:27017  
+Such value is set to keep backwards compatibility with old configurations. Please, use `mongodb` or `mongodb+srv` shema.  
+Accepted values: mongodb, mongodb+srv, and deprecated tcp
+
+**Plugins.MongoDB.Sessions.<session_name>.User** — Username to send to MongoDB server. 
+*Default value:* empty
+
+**Plugins.MongoDB.Sessions.<session_name>.Password** — Password to send to MongoDB server. 
+*Default value:* empty
+
+**Plugins.MongoDB.Sessions.<session_name>.Direct** — Direct connection to MongoDB server. If set to true MongoDB Discovery features are unavailable.  
+Is set to true by default if using deprecated tcp:// scheme.  
+*Default value:* false  
+Accepted values: false, true
+
+**Plugins.MongoDB.Sessions.<session_name>.AuthMechanism** — Authentication method that is used to connect to MongoDB server. If nothing is provided will use SHA if username is provided, otherwise no authentication will be used.  
+*Default value:* empty  
+Accepted values: SCRAM-SHA-1, SCRAM-SHA-256, MONGODB-X509
+
+**Plugins.MongoDB.Sessions.<session_name>.AuthSource** — Database that is used to authenticate connection to MongoDB server. Note: If you are using an external authentication method (like MONGODB-X509), this value is automatically set to "$external" and cannot be modified and will cause error if try to launch with any other parameter, agent will fail to start.  
+*Default value:* admin
+
+**Plugins.MongoDB.Sessions.<session_name>.ReplicaSet** — ReplicaSet that will be used by MongoDB server Discovery. Unavailable at Direct setting set to true, agent will fail to start.  
+*Default value:* empty
+
+**Plugins.MongoDB.Sessions.<session_name>.ReadPreference** — Connection order to nodes in ReplicaSet of MongoDB server. Determines the order of nodes for connection or fallback. Unavailable at Direct setting set to true, agent will fail to start.  
+*Default value:* empty  
+Accepted values: PrimaryMode, PrimaryPreferredMode, SecondaryMode, SecondaryPreferredMode, NearestMode
+
+**Plugins.MongoDB.Sessions.<session_name>.TLSConnect** — encryption type for MongoDB connection. If no value is provided, non TLS connection will be established.  
 *Default value:* empty
 Accepted values: required, verify_ca, verify_full
 
@@ -80,10 +109,10 @@ Accepted values: required, verify_ca, verify_full
 top-level CA(s) certificates for MongoDB. 
 *Default value:* empty
 
-**Plugins.MongoDB.Sessions.<session_name>.TLSCertFile** — full pathname of a file containing the MongoDB certificate or certificate chain. 
+**Plugins.MongoDB.Sessions.<session_name>.TLSCertFile** — full pathname of a file containing the MongoDB client certificate or certificate chain. 
 *Default value:* empty
 
-**Plugins.MongoDB.Sessions.*.TLSKeyFile** — full pathname of a file containing the MongoDB private key. 
+**Plugins.MongoDB.Sessions.*.TLSKeyFile** — full pathname of a file containing the MongoDB client private key. 
 *Default value:* empty
 
 ### Configuring connection
@@ -92,33 +121,56 @@ A connection can be configured using either keys' parameters or named sessions.
 *Notes*:  
 * You can leave any connection parameter empty, a default hard-coded value will be used in such case: 
   localhost:27017 without authentication.
-* Embedded URI credentials (userinfo) are forbidden and will be ignored. 
 
-Thus, you cannot pass the credentials by this:   
+You can pass the credentials by this:   
   
-      mongodb.ping[tcp://user:password@127.0.0.1] — WRONG  
-  
-  The correct way is:
+      mongodb.ping[mongodb://user:password@127.0.0.1] — CORRECT
     
-      mongodb.ping[tcp://127.0.0.1,user,password] - CORRECT
+      mongodb.ping[mongodb://127.0.0.1,user,password] - CORRECT
       
-* Currently, only TCP connections are supported.
+* Currently, `mongodb`, `mongodb+srv` connections are supported. "tcp" option is left to keep backwards compatibility with older configurations".
   
 These are examples of valid URIs:
-    - tcp://127.0.0.1:27017
-    - tcp://localhost
+    - mongodb://127.0.0.1:27017
+    - mongodb+srv://example.com
     - localhost
       
 #### Using keys' parameters
-The common parameters for all keys are: [ConnString][,User][,Password].  
+The common parameters (later used as \<commonParams\>) for all keys are: [ConnString][,User][,Password].  
 Where *ConnString* can be either a URI or session name.   
 *ConnString* will be treated as a URI if no session with the given name are found.  
 If you use *ConnString* as a session name, just skip the rest of the connection parameters.  
+If provided *ConnString* has embedded parameters or any other configuration, it will override any other given key or any other setting in the session.
+
+**Examples:**
+
+*   Using a standard connection URI with embedded credentials (preferred):
+    `mongodb.ping[mongodb://user:password@127.0.0.1]`
+    `mongodb.ping[mongodb://@127.0.0.1, user, password]`
+
+*   Using a named session (configured in `mongodb.conf`):
+    `mongodb.ping[Prod]`
+
+*   Using a URI without authentication (parameters left empty):
+    `mongodb.ping[mongodb://127.0.0.1]`
+
+*   Using a legacy TCP URI with separate user and password parameters:
+    `mongodb.ping[tcp://127.0.0.1:27017, user, password]`
+
+*   Using a URI for a collection stats check (connString, user, password, database, collection):
+    `mongodb.collection.stats[mongodb://127.0.0.1, user, password, admin, users]`
+
+*   Using a URI with a replica set parameter (multiple hosts, must be quoted):
+    `mongodb.ping["mongodb://192.168.1.1:27017,192.168.1.2:27017,192.168.1.3:27017/?replicaSet=rs0"]`
+
+*   Using a URI with query parameters (authentication source and connection timeout):
+    `mongodb.ping[mongodb://user:password@127.0.0.1:27017/?authSource=admin&connectTimeoutMS=300]`
  
 #### Using named sessions
 Named sessions allow you to define specific parameters for each MongoDB instance. 
 Currently, these are the supported parameters: Uri, User, Password, TLSConnect, TLSCAFile,
-TLSCertFile and TLSKeyFile.
+TLSCertFile and TLSKeyFile.  
+**Warning**: if Uri parameter has any overlapping parameter set, then it will override parameters set by session or default and use ones that are given in the Uri.  
 It's is a more secure way to store credentials compared to item keys or macros.  
 
 For example, if you have two MongoDB instances: "Prod" and "Test", 
@@ -134,13 +186,10 @@ you should add the following options to the plugin configuration file:
 
     Plugins.MongoDB.Sessions.Test.Uri=mongodb://mongodb.local:27017
     Plugins.MongoDB.Sessions.Test.User=<UserForTest>
-    Plugins.MongoDB.Sessions.Test.Password=<PasswordForTest>
+    Plugins.MongoDB.Sessions.Test.Password=<PasswordForTestEnvironment>
     Plugins.MongoDB.Sessions.Test.AuthMechanism=SCRAM-SHA-256
     Plugins.MongoDB.Sessions.Test.AuthSource=admin
-    Plugins.MongoDB.Sessions.Test.TLSConnect=verify_ca
-    Plugins.MongoDB.Sessions.Test.TLSCAFile=/path/to/ca_file
-    Plugins.MongoDB.Sessions.Test.TLSCertFile=/path/to/cert_file
-    Plugins.MongoDB.Sessions.Test.TLSKeyFile=/path/to/key_file
+
         
 Then, you will be able to use these names as the first parameter (ConnString) in keys instead of URIs.
 

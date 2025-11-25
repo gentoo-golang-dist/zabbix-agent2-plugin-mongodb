@@ -83,12 +83,14 @@ func (*Plugin) Validate(options any) error {
 		return err
 	}
 
+	const trueString = "true"
+
 	for _, s := range opts.Sessions {
 		if !contains(validTLSOptions, s.TLSConnect) {
 			return errs.Errorf("incorrect tls connection type %s", s.TLSConnect)
 		}
 
-		if s.Direct == "true" {
+		if s.Direct == trueString {
 			if s.ReplicaSet != "" ||
 				s.ReadPreference != "" {
 				return errs.New("cannot use direct connection in conjunction with ReplicaSet or ReadPreference")
@@ -96,7 +98,7 @@ func (*Plugin) Validate(options any) error {
 		}
 	}
 
-	if opts.Default.Direct == "true" {
+	if opts.Default.Direct == trueString {
 		if opts.Default.ReplicaSet != "" ||
 			opts.Default.ReadPreference != "" {
 			return errs.New("cannot use direct connection in conjunction with ReplicaSet or ReadPreference")
