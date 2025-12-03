@@ -165,6 +165,12 @@ If provided *ConnString* has embedded parameters or any other configuration, it 
 
 *   Using a URI with query parameters (authentication source and connection timeout):
     `mongodb.ping[mongodb://user:password@127.0.0.1:27017/?authSource=admin&connectTimeoutMS=300]`
+
+*   Using a URI with query parameters (multiple hosts, tls and X509):
+    `mongodb.ping[mongodb://mongodb.example.com,another.mongodb.example.com:27017,some.mongodb.example.com:27018/?tls=true&tlsCAFile=certs/ca.pem&tlsCertificateKeyFile=certs/client.pem&authMechanism=MONGODB-X509&authSource=$external]`
+
+*   Using a URI with mongodb+srv parameters which would get hosts from DNS SRV records and parameters from TXT record (mongodb+srv):
+    `mongodb.ping[mongodb+srv://mongodb.example.com]`
  
 #### Using named sessions
 Named sessions allow you to define specific parameters for each MongoDB instance. 
