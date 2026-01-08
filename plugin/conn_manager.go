@@ -1,0 +1,327 @@
+package plugin
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"time"
+
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"golang.zabbix.com/sdk/errs"
+	"golang.zabbix.com/sdk/log"
+	"golang.zabbix.com/sdk/tlsconfig"
+	"golang.zabbix.com/sdk/uri"
+)
+
+// ConnManager is thread-safe structure for manage connections.
+type ConnManager struct {
+	connectionsMu sync.Mutex
+	connections   map[connKey]*MongoConn
+	keepAlive     time.Duration
+	timeout       time.Duration
+	Destroy       context.CancelFunc
+	log           log.Logger
+}
+
+// NewConnManager initializes connManager structure and runs Go Routine that watches for unused connections.
+func NewConnManager(
+	keepAlive, timeout, hkInterval time.Duration,
+	logger log.Logger,
+) *ConnManager {
+	ctx, cancel := context.WithCancel(context.Background())
+
+	connMgr := &ConnManager{
+		connections: make(map[connKey]*MongoConn),
+		keepAlive:   keepAlive,
+		timeout:     timeout,
+		Destroy:     cancel, // Destroy stops originated goroutines and close connections.
+		log:         logger,
+	}
+
+	go connMgr.housekeeper(ctx, hkInterval)
+
+	return connMgr
+}
+
+// GetConnection returns an existing connection or creates a new one.
+func (c *ConnManager) GetConnection(
+	connURI *uri.URI,
+	params map[string]string,
+) (*MongoConn, error) {
+	ck := newConnKey(connURI, params)
+
+	conn := c.getConn(ck)
+	if conn != nil {
+		c.log.Tracef("connection found for host: %s", connURI.Host())
+
+		return conn, nil
+	}
+
+	conn, err := c.create(ck)
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to create new connection")
+	}
+
+	return c.setConn(ck, conn), nil
+}
+
+// getConn returns a connection with given uri if it exists and also updates
+// lastTimeAccess, otherwise returns nil.
+func (c *ConnManager) getConn(ck *connKey) *MongoConn {
+	c.connectionsMu.Lock()
+	defer c.connectionsMu.Unlock()
+
+	conn, ok := c.connections[*ck]
+	if !ok {
+		return nil
+	}
+
+	conn.updateAccessTime()
+
+	return conn
+}
+
+func (c *ConnManager) setConn(
+	ck *connKey,
+	conn *MongoConn,
+) *MongoConn {
+	c.connectionsMu.Lock()
+	defer c.connectionsMu.Unlock()
+
+	existingConn, ok := c.connections[*ck]
+	if ok {
+		err := closeSession(context.Background(), conn.session)
+		if err != nil {
+			c.log.Warningf("set conn session client clean-up failed: %s", err.Error())
+		}
+
+		c.log.Debugf("Closed unused connection: %s", ck.uri.Addr())
+
+		return existingConn
+	}
+
+	c.connections[*ck] = conn
+
+	return conn
+}
+
+// closeUnused closes each connection that has not been accessed at least within the keepalive interval.
+func (c *ConnManager) closeUnused(ctx context.Context) {
+	c.connectionsMu.Lock()
+	defer c.connectionsMu.Unlock()
+
+	for ck, conn := range c.connections {
+		if time.Since(conn.lastTimeAccess) > c.keepAlive {
+			err := closeSession(ctx, conn.session)
+			if err != nil {
+				c.log.Warningf("unused session client clean-up failed: %s", err.Error())
+			}
+
+			delete(c.connections, ck)
+			c.log.Debugf("Closed unused connection: %s", ck.uri.Addr())
+		}
+	}
+}
+
+// closeAll closes all existed connections.
+func (c *ConnManager) closeAll(ctx context.Context) {
+	c.connectionsMu.Lock()
+	for u, conn := range c.connections {
+		err := closeSession(ctx, conn.session)
+		if err != nil {
+			c.log.Warningf("close all session client clean-up failed: %s", err.Error())
+		}
+
+		delete(c.connections, u)
+	}
+	c.connectionsMu.Unlock()
+	c.log.Debugf("Closed all connections")
+}
+
+// housekeeper repeatedly checks for unused connections and close them.
+func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+
+	for {
+		select {
+		case <-ctx.Done():
+			ticker.Stop()
+			c.closeAll(ctx)
+
+			return
+		case <-ticker.C:
+			c.closeUnused(ctx)
+		}
+	}
+}
+
+// create creates a new connection with given credentials.
+func (c *ConnManager) create(
+	ck *connKey,
+) (*MongoConn, error) {
+	opt, err := c.createOptions(ck)
+	if err != nil {
+		return nil, err
+	}
+
+	client, err := mongo.NewClient(opt)
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to create mongo client")
+	}
+
+	err = client.Connect(context.Background())
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to connect to mongo")
+	}
+
+	session, err := client.StartSession()
+	if err != nil {
+		c.log.Debugf("session start failed failed: %s", ck.uri.Addr())
+
+		cerr := closeSession(context.Background(), session)
+		if cerr != nil {
+			c.log.Warningf("session start clean-up failed: %s", cerr.Error())
+		}
+
+		return nil, errs.Wrap(err, "failed to start session")
+	}
+
+	err = session.Client().Ping(context.Background(), readpref.Nearest())
+	if err != nil {
+		c.log.Debugf("session client ping failed: %s", ck.uri.Addr())
+
+		cerr := closeSession(context.Background(), session)
+		if cerr != nil {
+			c.log.Warningf("session client ping clean-up failed: %s", cerr.Error())
+		}
+
+		return nil, errs.Wrap(err, "session client ping failed")
+	}
+
+	c.log.Debugf("Created new connection: %s", ck.uri.Addr())
+
+	return &MongoConn{
+		addr:           ck.uri.Addr(),
+		timeout:        c.timeout,
+		lastTimeAccess: time.Now(),
+		session:        session,
+	}, nil
+}
+
+// createOptions creates mongo client options based on config file, given parameters and URI parameter.
+func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error) {
+	opt := options.Client()
+
+	if ck.hasAuth() {
+		creds := options.Credential{
+			Username:      ck.uri.User(),
+			Password:      ck.uri.Password(),
+			AuthMechanism: ck.authMechanism,
+			PasswordSet:   ck.uri.User() != "",
+			AuthSource:    ck.authSource,
+		}
+
+		opt.SetAuth(creds)
+	}
+
+	err := c.applyConfigTLS(opt, ck)
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to apply TLS configuration")
+	}
+
+	opt.SetHosts([]string{ck.uri.Addr()}).
+		SetConnectTimeout(c.timeout).
+		SetServerSelectionTimeout(c.timeout).
+		SetReplicaSet(ck.replicaSet).
+		SetReadPreference(ck.readPreference)
+
+	switch ck.uri.Scheme() {
+	// such switch case has been added to support old type of the configuration.
+	// due to legacy implementation of direct being true by default and tcp:// scheme being only one that is allowed.
+	case "tcp":
+		opt.SetDirect(true)
+
+	case "mongodb", "mongodb+srv":
+		opt.SetDirect(ck.direct)
+		opt.ApplyURI(ck.rawURI)
+
+		// have to do it after ApplyURI because mongodb+srv will always initialize tls config even if it was given.
+		err = c.restoreTLSIfNeeded(opt, ck)
+		if err != nil {
+			return nil, errs.Wrap(err, "failed to restore TLS configuration")
+		}
+
+	default:
+		return nil, errs.Errorf("unsupported URI scheme: %s", ck.uri.Scheme())
+	}
+
+	return opt, nil
+}
+
+func (*ConnManager) applyConfigTLS(opt *options.ClientOptions, ck *connKey) error {
+	if ck.tlsConnect == string(tlsconfig.Disabled) {
+		return nil
+	}
+
+	details, err := ck.createTLS()
+	if err != nil {
+		return err
+	}
+
+	tlsConfig, err := details.GetTLSConfig()
+	if err != nil {
+		return errs.Wrap(err, "failed to get TLS config")
+	}
+
+	opt.SetTLSConfig(tlsConfig)
+
+	return nil
+}
+
+// need to restore tls if ApplyURI override TLSConfig in options.ClientOptions. In that case need to add our
+// parameters back to the TLS config.
+func (*ConnManager) restoreTLSIfNeeded(opt *options.ClientOptions, ck *connKey) error {
+	if ck.tlsConnect == string(tlsconfig.Disabled) {
+		return nil
+	}
+
+	if uriHasExplicitTLS(ck.rawURI) {
+		return nil
+	}
+
+	if opt.TLSConfig != nil && opt.TLSConfig.RootCAs != nil {
+		return nil
+	}
+
+	details, err := ck.createTLS()
+	if err != nil {
+		return err
+	}
+
+	customTLS, err := details.GetTLSConfig()
+	if err != nil {
+		return errs.Wrap(err, "failed to get TLS config")
+	}
+
+	if opt.TLSConfig == nil {
+		opt.SetTLSConfig(customTLS)
+
+		return nil
+	}
+
+	opt.TLSConfig.RootCAs = customTLS.RootCAs
+	opt.TLSConfig.Certificates = customTLS.Certificates
+	opt.TLSConfig.InsecureSkipVerify = customTLS.InsecureSkipVerify
+
+	return nil
+}
+
+func uriHasExplicitTLS(rawURI string) bool {
+	return strings.Contains(rawURI, "tls=") ||
+		strings.Contains(rawURI, "ssl=") ||
+		strings.Contains(rawURI, "tlsCAFile=") ||
+		strings.Contains(rawURI, "tlsCertificateKeyFile=") ||
+		strings.Contains(rawURI, "tlsCertificateKeyFilePassword=")
+}
