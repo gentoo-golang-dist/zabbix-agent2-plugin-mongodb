@@ -381,63 +381,120 @@ func (c *ConnManager) create(
 	}, nil
 }
 
-// get returns a connection with given uri if it exists and also updates lastTimeAccess, otherwise returns nil.
-func (c *ConnManager) createOptions(
-	ck *connKey,
-) (*options.ClientOptions, error) {
+// createOptions creates mongo client options based on config file, given parameters and URI parameter.
+func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error) {
 	opt := options.Client()
 
 	if ck.hasAuth() {
-		passwordSet := false
-		if ck.uri.User() != "" {
-			passwordSet = true
-		}
-
 		creds := options.Credential{
 			Username:      ck.uri.User(),
 			Password:      ck.uri.Password(),
 			AuthMechanism: ck.authMechanism,
-			PasswordSet:   passwordSet,
+			PasswordSet:   ck.uri.User() != "",
 			AuthSource:    ck.authSource,
 		}
 
-		opt = opt.SetAuth(creds)
+		opt.SetAuth(creds)
 	}
 
-	if ck.tlsConnect != string(tlsconfig.Disabled) {
-		details, err := ck.createTLS()
-		if err != nil {
-			return nil, err
-		}
-
-		tlsConfig, err := details.GetTLSConfig()
-		if err != nil {
-			return nil, errs.Wrap(err, "failed to get TLS config")
-		}
-
-		opt = opt.SetTLSConfig(tlsConfig)
+	err := c.applyConfigTLS(opt, ck)
+	if err != nil {
+		return nil, errs.Wrap(err, "failed to apply TLS configuration")
 	}
 
-	opt.SetHosts([]string{ck.uri.Addr()})
+	opt.SetHosts([]string{ck.uri.Addr()}).
+		SetConnectTimeout(c.timeout).
+		SetServerSelectionTimeout(c.timeout).
+		SetReplicaSet(ck.replicaSet).
+		SetReadPreference(ck.readPreference)
 
-	opt.SetConnectTimeout(c.timeout)
-	opt.SetServerSelectionTimeout(c.timeout)
-	opt.SetReplicaSet(ck.replicaSet)
-	opt.SetReadPreference(ck.readPreference)
-
-	// due to legacy implementation of direct being true by default and tcp:// scheme being only one that is allowed,
-	// such switch case has been added to support old type of the configuration.
 	switch ck.uri.Scheme() {
+	// such switch case has been added to support old type of the configuration.
+	// due to legacy implementation of direct being true by default and tcp:// scheme being only one that is allowed.
 	case "tcp":
 		opt.SetDirect(true)
+
 	case "mongodb", "mongodb+srv":
 		opt.SetDirect(ck.direct)
 		opt.ApplyURI(ck.rawURI)
+
+		// have to do it after ApplyURI because mongodb+srv will always initialize tls config even if it was given.
+		err = c.restoreTLSIfNeeded(opt, ck)
+		if err != nil {
+			return nil, errs.Wrap(err, "failed to restore TLS configuration")
+		}
+
 	default:
 		return nil, errs.Errorf("unsupported URI scheme: %s", ck.uri.Scheme())
 	}
 
 	return opt, nil
+}
+
+func (*ConnManager) applyConfigTLS(opt *options.ClientOptions, ck *connKey) error {
+	if ck.tlsConnect == string(tlsconfig.Disabled) {
+		return nil
+	}
+
+	details, err := ck.createTLS()
+	if err != nil {
+		return err
+	}
+
+	tlsConfig, err := details.GetTLSConfig()
+	if err != nil {
+		return errs.Wrap(err, "failed to get TLS config")
+	}
+
+	opt.SetTLSConfig(tlsConfig)
+
+	return nil
+}
+
+// need to restore tls if ApplyURI override TLSConfig in options.ClientOptions. In that case need to add our
+// parameters back to the TLS config.
+func (*ConnManager) restoreTLSIfNeeded(opt *options.ClientOptions, ck *connKey) error {
+	if ck.tlsConnect == string(tlsconfig.Disabled) {
+		return nil
+	}
+
+	if uriHasExplicitTLS(ck.rawURI) {
+		return nil
+	}
+
+	if opt.TLSConfig != nil && opt.TLSConfig.RootCAs != nil {
+		return nil
+	}
+
+	details, err := ck.createTLS()
+	if err != nil {
+		return err
+	}
+
+	customTLS, err := details.GetTLSConfig()
+	if err != nil {
+		return errs.Wrap(err, "failed to get TLS config")
+	}
+
+	if opt.TLSConfig == nil {
+		opt.SetTLSConfig(customTLS)
+
+		return nil
+	}
+
+	opt.TLSConfig.RootCAs = customTLS.RootCAs
+	opt.TLSConfig.Certificates = customTLS.Certificates
+	opt.TLSConfig.InsecureSkipVerify = customTLS.InsecureSkipVerify
+
+	return nil
+}
+
+func uriHasExplicitTLS(rawURI string) bool {
+	return strings.Contains(rawURI, "tls=") ||
+		strings.Contains(rawURI, "ssl=") ||
+		strings.Contains(rawURI, "tlsCAFile=") ||
+		strings.Contains(rawURI, "tlsCertificateKeyFile=") ||
+		strings.Contains(rawURI, "tlsCertificateKeyFilePassword=")
 }
 
 // updateAccessTime updates the last time a connection was accessed.
