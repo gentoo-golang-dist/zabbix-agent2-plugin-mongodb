@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -28,17 +28,17 @@ import (
 
 //nolint:revive // all caps case required for scripts
 const COPYRIGHT_MESSAGE = //
-`Copyright (C) 2025 Zabbix SIA
+`Copyright (C) 2026 Zabbix SIA
 License AGPLv3: GNU Affero General Public License version 3 <https://www.gnu.org/licenses/>.
 This is free software: you are free to change and redistribute it according to
 the license. There is NO WARRANTY, to the extent permitted by law.`
 
-//nolint:revive // all caps case required for scripts
+//nolint:revive // this is used by higher level scripts
 const (
 	PLUGIN_VERSION_MAJOR = 8
 	PLUGIN_VERSION_MINOR = 0
 	PLUGIN_VERSION_PATCH = 0
-	PLUGIN_VERSION_RC    = "alpha1"
+	PLUGIN_VERSION_RC    = "alpha2"
 )
 
 func main() {
