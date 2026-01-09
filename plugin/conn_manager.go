@@ -1,3 +1,17 @@
+/*
+** Copyright (C) 2001-2026 Zabbix SIA
+**
+** This program is free software: you can redistribute it and/or modify it under the terms of
+** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
+**
+** This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+** without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+** See the GNU Affero General Public License for more details.
+**
+** You should have received a copy of the GNU Affero General Public License along with this program.
+** If not, see <https://www.gnu.org/licenses/>.
+**/
+
 package plugin
 
 import (
@@ -239,7 +253,8 @@ func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error)
 
 	switch ck.uri.Scheme() {
 	// such switch case has been added to support old type of the configuration.
-	// due to legacy implementation of direct being true by default and tcp:// scheme being only one that is allowed.
+	// due to respect legacy implementation of direct being true by default
+	// and tcp:// scheme being only one that is allowed, so we can make old configurations perfectly working.
 	case "tcp":
 		opt.SetDirect(true)
 
@@ -247,7 +262,8 @@ func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error)
 		opt.SetDirect(ck.direct)
 		opt.ApplyURI(ck.rawURI)
 
-		// have to do it after ApplyURI because mongodb+srv will always initialize tls config even if it was given.
+		// have to do it after ApplyURI because mongodb+srv will always initialize empty tls config
+		// even if it was set in the options.
 		err = c.restoreTLSIfNeeded(opt, ck)
 		if err != nil {
 			return nil, errs.Wrap(err, "failed to restore TLS configuration")
@@ -280,8 +296,15 @@ func (*ConnManager) applyConfigTLS(opt *options.ClientOptions, ck *connKey) erro
 	return nil
 }
 
-// need to restore tls if ApplyURI override TLSConfig in options.ClientOptions. In that case need to add our
-// parameters back to the TLS config.
+// Because mongo driver overrides TLS configuration created if scheme is "mongodb+srv", then need to reapply TLS
+// from our configuration. There are 2 ways - either to modify given URI so the driver would parse TLS or to
+// add TLS ourselves after mongo driver has trashed it if necessary, 2nd way was chosen.
+// Since we have config priorities:
+// default -> session -> uri params (highest), then if some tls configs were given in the uri, then
+// we need to respect that mongo driver has trashed our config and do nothing.
+//
+// Need to restore TLS if ApplyURI override TLSConfig in options.ClientOptions. In that case need to set our TLS
+// config parameters back to the TLS config.
 func (*ConnManager) restoreTLSIfNeeded(opt *options.ClientOptions, ck *connKey) error {
 	if ck.tlsConnect == string(tlsconfig.Disabled) {
 		return nil
