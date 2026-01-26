@@ -91,7 +91,7 @@ var (
 	paramDirect = metric.NewConnParam("Direct", "Direct connection.").
 			WithDefault("false").
 			WithValidator(metric.SetValidator{
-			Set:             []string{"true", "false"},
+			Set:             []string{"", "true", "false"},
 			CaseInsensitive: false,
 		})
 
