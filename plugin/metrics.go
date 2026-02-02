@@ -42,7 +42,13 @@ const (
 	keyShardsDiscovery      = "mongodb.sh.discovery"
 	keyVersion              = "mongodb.version"
 
-	uriParam            = "URI"
+	uriParam      = "URI"
+	userParam     = "User"
+	passwordParam = "Password"
+
+	databaseParam   = "Database"
+	collectionParam = "Collection"
+
 	directParam         = "Direct"
 	authMechanismParam  = "AuthMechanism"
 	authSourceParam     = "AuthSource"
@@ -80,22 +86,36 @@ var (
 			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).
 			WithSession().
 			WithValidator(uri.URIValidator{
-			Defaults:       handlers.UriDefaults,
-			AllowedSchemes: []string{"tcp", "mongodb", "mongodb+srv"}, // tcp is legacy implementation
+			Defaults: handlers.UriDefaults,
+			AllowedSchemes: []string{
+				"tcp", // this is legacy implementation to keep backwards compatibility.
+				"mongodb",
+				"mongodb+srv",
+			},
 		})
 
-	paramUser = metric.NewConnParam("User", "MongoDB user.")
+	paramUser = metric.NewConnParam(userParam, "MongoDB user.")
 
-	paramPassword = metric.NewConnParam("Password", "User's password.")
+	paramPassword = metric.NewConnParam(passwordParam, "User's password.")
 
-	paramDirect = metric.NewConnParam("Direct", "Direct connection.").
+	paramDatabase = metric.NewParam(databaseParam, "Database name.").
+			WithDefault("admin")
+
+	paramCollection = metric.NewParam(collectionParam, "Collection name.").
+			SetRequired()
+
+	paramDirect = metric.NewSessionOnlyParam(directParam, "Direct connection.").
 			WithDefault("false").
 			WithValidator(metric.SetValidator{
-			Set:             []string{"", "true", "false"},
+			Set: []string{
+				"",
+				"true",
+				"false",
+			},
 			CaseInsensitive: false,
 		})
 
-	paramAuthMechanism = metric.NewConnParam("AuthMechanism", "Auth mechanism.").
+	paramAuthMechanism = metric.NewSessionOnlyParam(authMechanismParam, "Auth mechanism.").
 				WithDefault("").
 				WithValidator(metric.SetValidator{
 			Set: []string{
@@ -107,13 +127,13 @@ var (
 			CaseInsensitive: false,
 		})
 
-	paramAuthSource = metric.NewConnParam("AuthSource", "Auth mechanism.").
+	paramAuthSource = metric.NewSessionOnlyParam(authSourceParam, "Auth mechanism.").
 			WithDefault("admin")
 
-	paramReplicaSet = metric.NewConnParam("ReplicaSet", "Replica set.").
+	paramReplicaSet = metric.NewSessionOnlyParam(replicaSetParam, "Replica set.").
 			WithDefault("")
 
-	paramReadPreference = metric.NewConnParam("ReadPreference", "Read preferences.").
+	paramReadPreference = metric.NewSessionOnlyParam(readPreferenceParam, "Read preferences.").
 				WithDefault("").
 				WithValidator(metric.SetValidator{
 			Set: []string{
@@ -126,12 +146,6 @@ var (
 			},
 			CaseInsensitive: false,
 		})
-
-	paramDatabase = metric.NewParam("Database", "Database name.").
-			WithDefault("admin")
-
-	paramCollection = metric.NewParam("Collection", "Collection name.").
-			SetRequired()
 
 	paramTLSConnect = metric.NewSessionOnlyParam(tlsConnectParam, "DB connection encryption type.").
 			WithDefault("")
@@ -146,28 +160,52 @@ var (
 			WithDefault("")
 )
 
-// params that all metrics use.
-//
-//nolint:gochecknoglobals // used as a const.
-var commonParams = []*metric.Param{
-	paramURI,
-	paramUser,
-	paramPassword,
-	paramDirect,
-	paramAuthMechanism,
-	paramAuthSource,
-	paramReplicaSet,
-	paramReadPreference,
-	paramTLSConnect,
-	paramTLSCaFile,
-	paramTLSCertFile,
-	paramTLSKeyFile,
+//nolint:gochecknoglobals // these variables are used as constants.
+var (
+	// Connection parameters that come first (before metric-specific params).
+	// Parameter order matters for SDK parsing. Metric-specific parameters
+	// (Database, Collection) must be positioned between connection parameters
+	// and session configuration parameters to maintain compatibility with
+	// the Zabbix metric parameter parser.
+	connParams = []*metric.Param{
+		paramURI,
+		paramUser,
+		paramPassword,
+	}
+
+	// configParams parameters that come after metric-specific params.
+	configParams = []*metric.Param{
+		paramDirect,
+		paramAuthMechanism,
+		paramAuthSource,
+		paramReplicaSet,
+		paramReadPreference,
+		paramTLSConnect,
+		paramTLSCaFile,
+		paramTLSCertFile,
+		paramTLSKeyFile,
+	}
+
+	commonParams          = buildParams()
+	collectionStatsParams = buildParams(paramDatabase, paramCollection)
+	databaseStatsParams   = buildParams(paramDatabase)
+)
+
+// buildParams constructs a parameter list by inserting metric-specific parameters
+// between connection and configuration parameters.
+func buildParams(middle ...*metric.Param) []*metric.Param {
+	params := make([]*metric.Param, 0, len(connParams)+len(middle)+len(configParams))
+	params = append(params, connParams...)
+	params = append(params, middle...)
+	params = append(params, configParams...)
+
+	return params
 }
 
 var metrics = metric.MetricSet{
 	keyCollectionStats: metric.New(
 		"Returns a variety of storage statistics for a given collection.",
-		append(commonParams, paramDatabase, paramCollection), // has more than common params
+		collectionStatsParams, // has more than common params.
 		false,
 	),
 
@@ -198,7 +236,7 @@ var metrics = metric.MetricSet{
 
 	keyDatabaseStats: metric.New(
 		"Returns statistics reflecting a given database system’s state.",
-		append(commonParams, paramDatabase), // has more than common params
+		databaseStatsParams, // has more than common params.
 		false,
 	),
 
