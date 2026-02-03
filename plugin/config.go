@@ -30,7 +30,7 @@ type Session struct {
 	URI            string `conf:"name=Uri,optional"`
 	Password       string `conf:"optional"`
 	User           string `conf:"optional"`
-	Direct         bool   `conf:"optional,default=false"`
+	Direct         string `conf:"optional,default=false,enum=true;false'"`
 	AuthMechanism  string `conf:"optional,enum=SCRAM-SHA-1;SCRAM-SHA-256;MONGODB-X509"`
 	AuthSource     string `conf:"optional"`
 	ReplicaSet     string `conf:"optional"`
@@ -98,7 +98,7 @@ func (*Plugin) Validate(options any) error {
 }
 
 func (s *Session) validate() error {
-	if s.Direct {
+	if s.Direct == "true" {
 		if s.ReplicaSet != "" ||
 			s.ReadPreference != "" {
 			return errs.New("cannot use direct connection in conjunction with ReplicaSet or ReadPreference")
