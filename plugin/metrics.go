@@ -81,17 +81,20 @@ var metricHandlers = map[string]handlerFunc{
 }
 
 //nolint:gochecknoglobals // these variables are used as constants.
+var allowedURISchemes = []string{
+	"tcp", // this is legacy implementation to keep backwards compatibility.
+	"mongodb",
+	"mongodb+srv",
+}
+
+//nolint:gochecknoglobals // these variables are used as constants.
 var (
 	paramURI = metric.NewConnParam(uriParam, "URI to connect or session name.").
 			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).
 			WithSession().
 			WithValidator(uri.URIValidator{
-			Defaults: handlers.UriDefaults,
-			AllowedSchemes: []string{
-				"tcp", // this is legacy implementation to keep backwards compatibility.
-				"mongodb",
-				"mongodb+srv",
-			},
+			Defaults:       handlers.UriDefaults,
+			AllowedSchemes: allowedURISchemes,
 		})
 
 	paramUser = metric.NewConnParam(userParam, "MongoDB user.")
