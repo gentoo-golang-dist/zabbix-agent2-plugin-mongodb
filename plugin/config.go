@@ -30,7 +30,7 @@ type Session struct {
 	URI            string `conf:"name=Uri,optional"`
 	Password       string `conf:"optional"`
 	User           string `conf:"optional"`
-	Direct         string `conf:"optional,default=false,enum=true;false'"`
+	Direct         string `conf:"optional,enum=true;false,default=false"`
 	AuthMechanism  string `conf:"optional,enum=SCRAM-SHA-1;SCRAM-SHA-256;MONGODB-X509"`
 	AuthSource     string `conf:"optional"`
 	ReplicaSet     string `conf:"optional"`
