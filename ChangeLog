@@ -889,6 +889,11 @@ Changes for 6.4.0beta6
 [ZBXNEXT-6942] added TLS support (esneiders)
 
 --------------------------------------------------------------------------------
+Changes for 6.0.44
+
+6.0.44rc1 was released as 6.0.44 without any changes
+
+--------------------------------------------------------------------------------
 Changes for 6.0.44rc1
 
 6.0.43 was released as 6.0.44rc1 without any changes
