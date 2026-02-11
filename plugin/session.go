@@ -33,7 +33,7 @@ type Session struct {
 func (s *Session) fuseWithSession(defaultSession *Session) *Session {
 	fused := *s
 
-	vFused := reflect.ValueOf(s).Elem()
+	vFused := reflect.ValueOf(&fused).Elem()
 	vDefault := reflect.ValueOf(defaultSession).Elem()
 
 	for i := range vFused.NumField() {
