@@ -15,30 +15,10 @@
 package plugin
 
 import (
-	"fmt"
-
 	"golang.zabbix.com/sdk/conf"
+	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/plugin"
 )
-
-const (
-	empty   = ""
-	req     = "required"
-	reqCa   = "verify_ca"
-	reqFull = "verify_full"
-)
-
-var validTLSOptions = []string{empty, req, reqCa, reqFull}
-
-type Session struct {
-	URI         string `conf:"name=Uri,optional"`
-	Password    string `conf:"optional"`
-	User        string `conf:"optional"`
-	TLSConnect  string `conf:"name=TLSConnect,optional"`
-	TLSCAFile   string `conf:"name=TLSCAFile,optional"`
-	TLSCertFile string `conf:"name=TLSCertFile,optional"`
-	TLSKeyFile  string `conf:"name=TLSKeyFile,optional"`
-}
 
 type PluginOptions struct {
 	System plugin.SystemOptions `conf:"optional"` //nolint:staticcheck
@@ -78,21 +58,16 @@ func (*Plugin) Validate(options any) error {
 		return err
 	}
 
-	for _, s := range opts.Sessions {
-		if !contains(validTLSOptions, s.TLSConnect) {
-			return fmt.Errorf("incorrect tls connection type %s", s.TLSConnect)
+	for sessionName := range opts.Sessions {
+		s := opts.Sessions[sessionName]
+
+		fusedSession := s.fuseWithSession(&opts.Default)
+
+		err = fusedSession.validate()
+		if err != nil {
+			return errs.Wrapf(err, "invalid session `%s`", sessionName)
 		}
 	}
 
 	return nil
-}
-
-func contains(s []string, e string) bool {
-	for _, v := range s {
-		if v == e {
-			return true
-		}
-	}
-
-	return false
 }

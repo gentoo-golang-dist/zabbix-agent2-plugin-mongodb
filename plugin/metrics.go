@@ -42,13 +42,26 @@ const (
 	keyShardsDiscovery      = "mongodb.sh.discovery"
 	keyVersion              = "mongodb.version"
 
-	uriParam        = "URI"
+	uriParam      = "URI"
+	userParam     = "User"
+	passwordParam = "Password"
+
+	databaseParam   = "Database"
+	collectionParam = "Collection"
+
+	directParam         = "Direct"
+	authMechanismParam  = "AuthMechanism"
+	authSourceParam     = "AuthSource"
+	replicaSetParam     = "ReplicaSet"
+	readPreferenceParam = "ReadPreference"
+
 	tlsConnectParam = "TLSConnect"
 	tlsCAParam      = "TLSCAFile"
 	tlsCertParam    = "TLSCertFile"
 	tlsKeyParam     = "TLSKeyFile"
 )
 
+//nolint:gochecknoglobals // these variables are used as constants.
 var metricHandlers = map[string]handlerFunc{
 	keyCollectionStats:      handlers.CollectionStatsHandler,
 	keyCollectionsDiscovery: handlers.CollectionsDiscoveryHandler,
@@ -67,154 +80,221 @@ var metricHandlers = map[string]handlerFunc{
 	keyVersion:              handlers.VersionHandler,
 }
 
+//nolint:gochecknoglobals // these variables are used as constants.
+var allowedURISchemes = []string{
+	"tcp", // this is legacy implementation to keep backwards compatibility.
+	"mongodb",
+	"mongodb+srv",
+}
+
+//nolint:gochecknoglobals // these variables are used as constants.
 var (
 	paramURI = metric.NewConnParam(uriParam, "URI to connect or session name.").
-			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).WithSession().
-			WithValidator(uri.URIValidator{Defaults: handlers.UriDefaults, AllowedSchemes: []string{"tcp"}})
-	paramUser        = metric.NewConnParam("User", "MongoDB user.")
-	paramPassword    = metric.NewConnParam("Password", "User's password.")
-	paramDatabase    = metric.NewParam("Database", "Database name.").WithDefault("admin")
-	paramCollection  = metric.NewParam("Collection", "Collection name.").SetRequired()
-	paramTLSConnect  = metric.NewSessionOnlyParam(tlsConnectParam, "DB connection encryption type.").WithDefault("")
-	paramTLSCaFile   = metric.NewSessionOnlyParam(tlsCAParam, "TLS ca file path.").WithDefault("")
-	paramTLSCertFile = metric.NewSessionOnlyParam(tlsCertParam, "TLS cert file path.").WithDefault("")
-	paramTLSKeyFile  = metric.NewSessionOnlyParam(tlsKeyParam, "TLS key file path.").WithDefault("")
+			WithDefault(handlers.UriDefaults.Scheme + "://localhost:" + handlers.UriDefaults.Port).
+			WithSession().
+			WithValidator(uri.URIValidator{
+			Defaults:       handlers.UriDefaults,
+			AllowedSchemes: allowedURISchemes,
+		})
+
+	paramUser = metric.NewConnParam(userParam, "MongoDB user.")
+
+	paramPassword = metric.NewConnParam(passwordParam, "User's password.")
+
+	paramDatabase = metric.NewParam(databaseParam, "Database name.").
+			WithDefault("admin")
+
+	paramCollection = metric.NewParam(collectionParam, "Collection name.").
+			SetRequired()
+
+	paramDirect = metric.NewSessionOnlyParam(directParam, "Direct connection.").
+			WithDefault("false").
+			WithValidator(metric.SetValidator{
+			Set: []string{
+				"",
+				"true",
+				"false",
+			},
+			CaseInsensitive: false,
+		})
+
+	paramAuthMechanism = metric.NewSessionOnlyParam(authMechanismParam, "Auth mechanism.").
+				WithDefault("").
+				WithValidator(metric.SetValidator{
+			Set: []string{
+				"",
+				"SCRAM-SHA-1",
+				"SCRAM-SHA-256",
+				"MONGODB-X509",
+			},
+			CaseInsensitive: false,
+		})
+
+	paramAuthSource = metric.NewSessionOnlyParam(authSourceParam, "Auth mechanism.").
+			WithDefault("admin")
+
+	paramReplicaSet = metric.NewSessionOnlyParam(replicaSetParam, "Replica set.").
+			WithDefault("")
+
+	paramReadPreference = metric.NewSessionOnlyParam(readPreferenceParam, "Read preferences.").
+				WithDefault("").
+				WithValidator(metric.SetValidator{
+			Set: []string{
+				"",
+				"PrimaryMode",
+				"PrimaryPreferredMode",
+				"SecondaryMode",
+				"SecondaryPreferredMode",
+				"SecondaryPreferredMode",
+			},
+			CaseInsensitive: false,
+		})
+
+	paramTLSConnect = metric.NewSessionOnlyParam(tlsConnectParam, "DB connection encryption type.").
+			WithDefault("")
+
+	paramTLSCaFile = metric.NewSessionOnlyParam(tlsCAParam, "TLS ca file path.").
+			WithDefault("")
+
+	paramTLSCertFile = metric.NewSessionOnlyParam(tlsCertParam, "TLS cert file path.").
+				WithDefault("")
+
+	paramTLSKeyFile = metric.NewSessionOnlyParam(tlsKeyParam, "TLS key file path.").
+			WithDefault("")
 )
+
+//nolint:gochecknoglobals // these variables are used as constants.
+var (
+	// Connection parameters that come first (before metric-specific params).
+	// Parameter order matters for SDK parsing. Metric-specific parameters
+	// (Database, Collection) must be positioned between connection parameters
+	// and session configuration parameters to maintain compatibility with
+	// the Zabbix metric parameter parser.
+	connParams = []*metric.Param{
+		paramURI,
+		paramUser,
+		paramPassword,
+	}
+
+	// configParams parameters that come after metric-specific params.
+	configParams = []*metric.Param{
+		paramDirect,
+		paramAuthMechanism,
+		paramAuthSource,
+		paramReplicaSet,
+		paramReadPreference,
+		paramTLSConnect,
+		paramTLSCaFile,
+		paramTLSCertFile,
+		paramTLSKeyFile,
+	}
+
+	commonParams          = buildParams()
+	collectionStatsParams = buildParams(paramDatabase, paramCollection)
+	databaseStatsParams   = buildParams(paramDatabase)
+)
+
+// buildParams constructs a parameter list by inserting metric-specific parameters
+// between connection and configuration parameters.
+func buildParams(middle ...*metric.Param) []*metric.Param {
+	params := make([]*metric.Param, 0, len(connParams)+len(middle)+len(configParams))
+	params = append(params, connParams...)
+	params = append(params, middle...)
+	params = append(params, configParams...)
+
+	return params
+}
 
 var metrics = metric.MetricSet{
 	keyCollectionStats: metric.New(
 		"Returns a variety of storage statistics for a given collection.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword, paramDatabase, paramCollection,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		collectionStatsParams, // has more than common params.
 		false,
 	),
 
 	keyCollectionsDiscovery: metric.New(
 		"Returns a list of discovered collections.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyCollectionsUsage: metric.New(
 		"Returns usage statistics for collections.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyConfigDiscovery: metric.New(
 		"Returns a list of discovered config servers.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword, paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyConnPoolStats: metric.New(
 		"Returns information regarding the open outgoing connections from the "+
 			"current database instance to other members of the sharded cluster or replica set.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyDatabaseStats: metric.New(
 		"Returns statistics reflecting a given database system’s state.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword, paramDatabase,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		databaseStatsParams, // has more than common params.
 		false,
 	),
 
 	keyDatabasesDiscovery: metric.New(
 		"Returns a list of discovered databases.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyJumboChunks: metric.New(
 		"Returns count of jumbo chunks.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyOplogStats: metric.New(
 		"Returns a status of the replica set, using data polled from the oplog.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyPing: metric.New(
 		"Test if connection is alive or not.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyReplSetConfig: metric.New(
 		"Returns a current configuration of the replica set.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyReplSetStatus: metric.New(
 		"Returns a replica set status from the point of view of the member "+
 			"where the method is run.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyServerStatus: metric.New(
 		"Returns a database’s state.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyShardsDiscovery: metric.New(
 		"Returns a list of discovered shards present in the cluster.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 
 	keyVersion: metric.New(
 		"Returns database version.",
-		[]*metric.Param{
-			paramURI, paramUser, paramPassword,
-			paramTLSConnect, paramTLSCaFile, paramTLSCertFile, paramTLSKeyFile,
-		},
+		commonParams,
 		false,
 	),
 }

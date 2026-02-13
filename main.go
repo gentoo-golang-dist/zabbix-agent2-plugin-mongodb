@@ -26,6 +26,7 @@ import (
 	"golang.zabbix.com/sdk/plugin/flag"
 )
 
+//nolint:revive // all caps case required for scripts
 const COPYRIGHT_MESSAGE = //
 `Copyright (C) 2026 Zabbix SIA
 License AGPLv3: GNU Affero General Public License version 3 <https://www.gnu.org/licenses/>.
