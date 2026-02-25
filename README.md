@@ -127,7 +127,7 @@ The plugin applies parameters in a specific priority order, which is important t
 
 4. **Default values** — If a parameter is not provided through URI, key parameters, or session configuration, the default value (either configured or hard-coded) will be used.
 
-**Exception:** When using `mongodb+srv` scheme, the URI may retrieve parameters from DNS TXT records. These TXT record parameters will **override all other** configurations (URI parameters, key parameters, and session parameters) as this is the expected behavior by the MongoDB driver.
+**Exception:** When using `mongodb+srv` scheme, the URI may retrieve parameters from a DNS TXT record. These TXT record parameters will **override all other** configurations (URI parameters, key parameters, and session parameters) as this is the expected behavior by the MongoDB driver.
 
 **Examples:**
 
