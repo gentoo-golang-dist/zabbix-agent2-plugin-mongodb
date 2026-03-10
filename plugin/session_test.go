@@ -24,18 +24,19 @@ func TestSession_fuseWithSession(t *testing.T) {
 	t.Parallel()
 
 	type fields struct {
-		URI            string
-		Password       string
-		User           string
-		Direct         string
-		AuthMechanism  string
-		AuthSource     string
-		ReplicaSet     string
-		ReadPreference string
-		TLSConnect     string
-		TLSCAFile      string
-		TLSCertFile    string
-		TLSKeyFile     string
+		URI               string
+		Password          string
+		User              string
+		Direct            string
+		AuthMechanism     string
+		AuthSource        string
+		ReplicaSet        string
+		ReadPreference    string
+		TLSConnect        string
+		TLSCAFile         string
+		TLSCertFile       string
+		TLSKeyFile        string
+		ConnectionTimeout int
 	}
 
 	type args struct {
@@ -53,63 +54,68 @@ func TestSession_fuseWithSession(t *testing.T) {
 			fields: fields{},
 			args: args{
 				defaultSession: &Session{
-					URI:            "mongodb://localhost:27017",
-					User:           "admin",
-					Password:       "pass123",
-					Direct:         "false",
-					AuthMechanism:  "SCRAM-SHA-256",
-					AuthSource:     "admin",
-					ReplicaSet:     "rs0",
-					ReadPreference: "PrimaryMode",
-					TLSConnect:     "required",
-					TLSCAFile:      "/path/to/ca",
-					TLSCertFile:    "/path/to/cert",
-					TLSKeyFile:     "/path/to/key",
+					URI:               "mongodb://localhost:27017",
+					User:              "admin",
+					Password:          "pass123",
+					Direct:            "false",
+					AuthMechanism:     "SCRAM-SHA-256",
+					AuthSource:        "admin",
+					ReplicaSet:        "rs0",
+					ReadPreference:    "PrimaryMode",
+					TLSConnect:        "required",
+					TLSCAFile:         "/path/to/ca",
+					TLSCertFile:       "/path/to/cert",
+					TLSKeyFile:        "/path/to/key",
+					ConnectionTimeout: 67,
 				},
 			},
 			want: &Session{
-				URI:            "mongodb://localhost:27017",
-				User:           "admin",
-				Password:       "pass123",
-				Direct:         "false",
-				AuthMechanism:  "SCRAM-SHA-256",
-				AuthSource:     "admin",
-				ReplicaSet:     "rs0",
-				ReadPreference: "PrimaryMode",
-				TLSConnect:     "required",
-				TLSCAFile:      "/path/to/ca",
-				TLSCertFile:    "/path/to/cert",
-				TLSKeyFile:     "/path/to/key",
+				URI:               "mongodb://localhost:27017",
+				User:              "admin",
+				Password:          "pass123",
+				Direct:            "false",
+				AuthMechanism:     "SCRAM-SHA-256",
+				AuthSource:        "admin",
+				ReplicaSet:        "rs0",
+				ReadPreference:    "PrimaryMode",
+				TLSConnect:        "required",
+				TLSCAFile:         "/path/to/ca",
+				TLSCertFile:       "/path/to/cert",
+				TLSKeyFile:        "/path/to/key",
+				ConnectionTimeout: 67,
 			},
 		},
 		{
 			name: "+sessionValuesOverrideDefaults",
 			fields: fields{
-				URI:      "mongodb://custom:27017",
-				User:     "customuser",
-				Password: "custompass",
+				URI:               "mongodb://custom:27017",
+				User:              "customuser",
+				Password:          "custompass",
+				ConnectionTimeout: 67,
 			},
 			args: args{
 				defaultSession: &Session{
-					URI:            "mongodb://localhost:27017",
-					User:           "admin",
-					Password:       "pass123",
-					Direct:         "false",
-					AuthMechanism:  "SCRAM-SHA-256",
-					AuthSource:     "admin",
-					ReplicaSet:     "rs0",
-					ReadPreference: "PrimaryMode",
+					URI:               "mongodb://localhost:27017",
+					User:              "admin",
+					Password:          "pass123",
+					Direct:            "false",
+					AuthMechanism:     "SCRAM-SHA-256",
+					AuthSource:        "admin",
+					ReplicaSet:        "rs0",
+					ReadPreference:    "PrimaryMode",
+					ConnectionTimeout: 23,
 				},
 			},
 			want: &Session{
-				URI:            "mongodb://custom:27017",
-				User:           "customuser",
-				Password:       "custompass",
-				Direct:         "false",
-				AuthMechanism:  "SCRAM-SHA-256",
-				AuthSource:     "admin",
-				ReplicaSet:     "rs0",
-				ReadPreference: "PrimaryMode",
+				URI:               "mongodb://custom:27017",
+				User:              "customuser",
+				Password:          "custompass",
+				Direct:            "false",
+				AuthMechanism:     "SCRAM-SHA-256",
+				AuthSource:        "admin",
+				ReplicaSet:        "rs0",
+				ReadPreference:    "PrimaryMode",
+				ConnectionTimeout: 67,
 			},
 		},
 		{
@@ -168,18 +174,19 @@ func TestSession_fuseWithSession(t *testing.T) {
 			t.Parallel()
 
 			s := &Session{
-				URI:            tt.fields.URI,
-				Password:       tt.fields.Password,
-				User:           tt.fields.User,
-				Direct:         tt.fields.Direct,
-				AuthMechanism:  tt.fields.AuthMechanism,
-				AuthSource:     tt.fields.AuthSource,
-				ReplicaSet:     tt.fields.ReplicaSet,
-				ReadPreference: tt.fields.ReadPreference,
-				TLSConnect:     tt.fields.TLSConnect,
-				TLSCAFile:      tt.fields.TLSCAFile,
-				TLSCertFile:    tt.fields.TLSCertFile,
-				TLSKeyFile:     tt.fields.TLSKeyFile,
+				URI:               tt.fields.URI,
+				Password:          tt.fields.Password,
+				User:              tt.fields.User,
+				Direct:            tt.fields.Direct,
+				AuthMechanism:     tt.fields.AuthMechanism,
+				AuthSource:        tt.fields.AuthSource,
+				ReplicaSet:        tt.fields.ReplicaSet,
+				ReadPreference:    tt.fields.ReadPreference,
+				TLSConnect:        tt.fields.TLSConnect,
+				TLSCAFile:         tt.fields.TLSCAFile,
+				TLSCertFile:       tt.fields.TLSCertFile,
+				TLSKeyFile:        tt.fields.TLSKeyFile,
+				ConnectionTimeout: tt.fields.ConnectionTimeout,
 			}
 
 			got := s.fuseWithSession(tt.args.defaultSession)

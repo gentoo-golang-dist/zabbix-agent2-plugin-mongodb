@@ -34,14 +34,13 @@ type ConnManager struct {
 	connectionsMu sync.Mutex
 	connections   map[connKey]*MongoConn
 	keepAlive     time.Duration
-	timeout       time.Duration
 	Destroy       context.CancelFunc
 	log           log.Logger
 }
 
 // NewConnManager initializes connManager structure and runs Go Routine that watches for unused connections.
 func NewConnManager(
-	keepAlive, timeout, hkInterval time.Duration,
+	keepAlive, hkInterval time.Duration,
 	logger log.Logger,
 ) *ConnManager {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -49,7 +48,6 @@ func NewConnManager(
 	connMgr := &ConnManager{
 		connections: make(map[connKey]*MongoConn),
 		keepAlive:   keepAlive,
-		timeout:     timeout,
 		Destroy:     cancel, // Destroy stops originated goroutines and close connections.
 		log:         logger,
 	}
@@ -63,6 +61,7 @@ func NewConnManager(
 func (c *ConnManager) GetConnection(
 	connURI *uri.URI,
 	params map[string]string,
+	connectionTimeout int,
 ) (*MongoConn, error) {
 	ck := newConnKey(connURI, params)
 
@@ -73,7 +72,7 @@ func (c *ConnManager) GetConnection(
 		return conn, nil
 	}
 
-	conn, err := c.create(ck)
+	conn, err := c.create(ck, connectionTimeout)
 	if err != nil {
 		return nil, errs.Wrap(err, "failed to create new connection")
 	}
@@ -173,9 +172,9 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 
 // create creates a new connection with given credentials.
 func (c *ConnManager) create(
-	ck *connKey,
+	ck *connKey, connectionTimeout int,
 ) (*MongoConn, error) {
-	opt, err := c.createOptions(ck)
+	opt, err := c.createOptions(ck, connectionTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -218,14 +217,13 @@ func (c *ConnManager) create(
 
 	return &MongoConn{
 		addr:           ck.uri.Addr(),
-		timeout:        c.timeout,
 		lastTimeAccess: time.Now(),
 		session:        session,
 	}, nil
 }
 
 // createOptions creates mongo client options based on config file, given parameters and URI parameter.
-func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error) {
+func (c *ConnManager) createOptions(ck *connKey, connectionTimeout int) (*options.ClientOptions, error) {
 	opt := options.Client()
 
 	if ck.hasAuth() {
@@ -246,8 +244,8 @@ func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error)
 	}
 
 	opt.SetHosts([]string{ck.uri.Addr()}).
-		SetConnectTimeout(c.timeout).
-		SetServerSelectionTimeout(c.timeout).
+		SetConnectTimeout(time.Duration(connectionTimeout) * time.Second).
+		SetServerSelectionTimeout(time.Duration(connectionTimeout) * time.Second).
 		SetReplicaSet(ck.replicaSet).
 		SetReadPreference(ck.readPreference)
 

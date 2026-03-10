@@ -34,7 +34,6 @@ const (
 
 type MongoConn struct {
 	addr           string
-	timeout        time.Duration
 	lastTimeAccess time.Time
 	session        mongo.Session
 }
@@ -98,10 +97,6 @@ func (conn *MongoConn) Ping(ctx context.Context) error {
 	Impl.Debugf("ping successful for address: %s", conn.addr)
 
 	return nil
-}
-
-func (conn *MongoConn) getTimeout() time.Duration {
-	return conn.timeout
 }
 
 // C shadows *mongo.DB to returns a Database interface instead of *mgo.Database.

@@ -17,14 +17,15 @@ package plugin
 import (
 	"golang.zabbix.com/sdk/conf"
 	"golang.zabbix.com/sdk/errs"
+	"golang.zabbix.com/sdk/log"
 	"golang.zabbix.com/sdk/plugin"
 )
 
 type PluginOptions struct {
 	System plugin.SystemOptions `conf:"optional"` //nolint:staticcheck
-	// Timeout is the amount of time to wait for a server to respond when
-	// first connecting and on follow up operations in the session.
-	Timeout int `conf:"optional,range=1:30"`
+
+	// Deprecated old timeout value kept for compatibility.
+	LegacyTimeout int `conf:"name=Timeout,optional,range=1:30"`
 
 	// KeepAlive is a time to wait before unused connections will be closed.
 	KeepAlive int `conf:"optional,range=60:900,default=60"`
@@ -43,8 +44,20 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
 		p.Errf("cannot unmarshal configuration options: %s", err)
 	}
 
-	if p.options.Timeout == 0 {
-		p.options.Timeout = global.Timeout
+	if p.options.LegacyTimeout != 0 {
+		log.Debugf("[MongoDB] Config value 'Plugins.MongoDB.Timeout' is deprecated. Use 'Plugins.MongoDB.Default.ConnectionTimeout' instead.")
+
+		if p.options.Default.ConnectionTimeout == 0 {
+			p.options.Default.ConnectionTimeout = p.options.LegacyTimeout
+		}
+	}
+
+	if p.options.Default.ConnectionTimeout == 0 {
+		p.options.Default.ConnectionTimeout = global.Timeout
+	}
+
+	if p.options.LegacyTimeout == 0 {
+		p.options.LegacyTimeout = global.Timeout
 	}
 }
 

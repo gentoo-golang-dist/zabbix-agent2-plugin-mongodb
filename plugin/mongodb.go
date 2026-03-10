@@ -17,6 +17,7 @@ package plugin
 import (
 	"context"
 	"errors"
+	"strconv"
 	"time"
 
 	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
@@ -44,7 +45,7 @@ type Plugin struct {
 // Export metrics.
 //
 //nolint:gocyclo,cyclop
-func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.ContextProvider) (any, error) {
+func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvider) (any, error) {
 	m, ok := metrics[key]
 	if !ok {
 		return nil, errs.Wrapf(zbxerr.ErrorUnsupportedMetric, "unknown metric %q", key)
@@ -70,7 +71,12 @@ func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.Context
 		return nil, zbxerr.ErrorUnsupportedMetric
 	}
 
-	conn, err := p.connMgr.GetConnection(uri, params)
+	connectionTimeout, err := strconv.Atoi(params["ConnectionTimeout"])
+	if err != nil {
+		connectionTimeout = p.options.Default.ConnectionTimeout // shouldn't happen anyway
+	}
+
+	conn, err := p.connMgr.GetConnection(uri, params, connectionTimeout)
 	if err != nil {
 		// Special logic of processing connection errors should be used if mongodb.ping is requested
 		// because it must return pingFailed if any error occurred.
@@ -86,15 +92,6 @@ func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.Context
 	}
 
 	p.Debugf("Params: %v", params)
-
-	timeout := conn.getTimeout()
-
-	if pluginCtx != nil && timeout < time.Second*time.Duration(pluginCtx.Timeout()) {
-		timeout = time.Second * time.Duration(pluginCtx.Timeout())
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
 
 	result, err := handleMetric(ctx, conn, params)
 	if err != nil {
@@ -117,7 +114,6 @@ func (p *Plugin) Start() {
 	handlers.Logger = p.Logger
 	p.connMgr = NewConnManager(
 		time.Duration(p.options.KeepAlive)*time.Second,
-		time.Duration(p.options.Timeout)*time.Second,
 		hkInterval*time.Second,
 		p.Logger,
 	)
