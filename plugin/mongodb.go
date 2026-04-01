@@ -71,6 +71,7 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 		return nil, zbxerr.ErrorUnsupportedMetric
 	}
 
+	// temporary workaround until metric.SetDefaults() supports integers
 	connectionTimeout, err := strconv.Atoi(params["ConnectionTimeout"])
 	if err != nil {
 		connectionTimeout = p.options.Default.ConnectionTimeout // shouldn't happen anyway

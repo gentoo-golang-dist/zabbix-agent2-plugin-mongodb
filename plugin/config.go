@@ -45,7 +45,8 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
 	}
 
 	if p.options.LegacyTimeout != 0 {
-		log.Debugf("[MongoDB] Config value 'Plugins.MongoDB.Timeout' is deprecated. Use 'Plugins.MongoDB.Default.ConnectionTimeout' instead.")
+		log.Debugf("[MongoDB] Config value 'Plugins.MongoDB.Timeout' is deprecated." +
+			"Use 'Plugins.MongoDB.Default.ConnectionTimeout' instead.")
 
 		if p.options.Default.ConnectionTimeout == 0 {
 			p.options.Default.ConnectionTimeout = p.options.LegacyTimeout
