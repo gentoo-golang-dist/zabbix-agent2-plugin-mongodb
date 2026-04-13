@@ -77,6 +77,14 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 		connectionTimeout = p.options.Default.ConnectionTimeout // shouldn't happen anyway
 	}
 
+	if ctx.LegacyTimeout() {
+		p.Debugf("using legacy timeout")
+
+		ctx = plugin.OverrideTimeout(ctx, time.Now(), p.options.LegacyTimeout)
+	}
+
+	p.Tracef("query timeout set to: %d", ctx.Timeout())
+
 	conn, err := p.connMgr.GetConnection(uri, params, connectionTimeout)
 	if err != nil {
 		// Special logic of processing connection errors should be used if mongodb.ping is requested

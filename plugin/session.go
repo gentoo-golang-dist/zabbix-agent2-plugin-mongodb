@@ -46,7 +46,7 @@ type Session struct {
 
 // fuseWithSession creates a new session by merging current session with default session.
 // Current session values are set from default if session value is empty.
-// Panics if Session struct contains non-string-and-non-int fields.
+// Panics if Session struct contains non string and non int fields.
 func (s *Session) fuseWithSession(defaultSession *Session) *Session {
 	fused := *s
 

@@ -24,7 +24,9 @@ import (
 type PluginOptions struct {
 	System plugin.SystemOptions `conf:"optional"` //nolint:staticcheck
 
-	// Deprecated old timeout value kept for compatibility.
+	// LegacyTimeout timeout used for full item execution.
+	//
+	// Deprecated: LegacyTimeout old timeout value kept for compatibility.
 	LegacyTimeout int `conf:"name=Timeout,optional,range=1:30"`
 
 	// KeepAlive is a time to wait before unused connections will be closed.
@@ -45,8 +47,8 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
 	}
 
 	if p.options.LegacyTimeout != 0 {
-		log.Debugf("[MongoDB] Config value 'Plugins.MongoDB.Timeout' is deprecated." +
-			"Use 'Plugins.MongoDB.Default.ConnectionTimeout' instead.")
+		log.Debugf("config value 'Plugins.MongoDB.Timeout' is deprecated." +
+			"Use 'Plugins.MongoDB.Default.ConnectionTimeout' instead")
 
 		if p.options.Default.ConnectionTimeout == 0 {
 			p.options.Default.ConnectionTimeout = p.options.LegacyTimeout
