@@ -17,7 +17,6 @@ package plugin
 import (
 	"golang.zabbix.com/sdk/conf"
 	"golang.zabbix.com/sdk/errs"
-	"golang.zabbix.com/sdk/log"
 	"golang.zabbix.com/sdk/plugin"
 )
 
@@ -47,8 +46,7 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
 	}
 
 	if p.options.LegacyTimeout != 0 {
-		log.Debugf("config value 'Plugins.MongoDB.Timeout' is deprecated." +
-			"Use 'Plugins.MongoDB.Default.ConnectionTimeout' instead")
+		p.Debugf("config value 'Plugins.MongoDB.Timeout' is deprecated")
 
 		if p.options.Default.ConnectionTimeout == 0 {
 			p.options.Default.ConnectionTimeout = p.options.LegacyTimeout
