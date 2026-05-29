@@ -69,7 +69,7 @@ To configure plugins, use Zabbix agent configuration file.
 operations in the session.  
 Global item-type timeout (or individual item timeout) will override this value if it is greater.
 
-The value is now *deprecated*, and used only for requests coming from Zabbix servers old than 7.0 version.
+> The value is now *deprecated*, and used only for requests coming from Zabbix servers older than 7.0 version.
 
 *Default value:* equals the global Timeout configuration parameter defined in Zabbix agent 2 configuration file.
 *Limits:* 1-30
