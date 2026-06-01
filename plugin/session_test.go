@@ -36,7 +36,7 @@ func TestSession_fuseWithSession(t *testing.T) {
 		TLSCAFile         string
 		TLSCertFile       string
 		TLSKeyFile        string
-		ConnectionTimeout int
+		ConnectionTimeout string
 	}
 
 	type args struct {
@@ -66,7 +66,7 @@ func TestSession_fuseWithSession(t *testing.T) {
 					TLSCAFile:         "/path/to/ca",
 					TLSCertFile:       "/path/to/cert",
 					TLSKeyFile:        "/path/to/key",
-					ConnectionTimeout: 67,
+					ConnectionTimeout: "67",
 				},
 			},
 			want: &Session{
@@ -82,7 +82,7 @@ func TestSession_fuseWithSession(t *testing.T) {
 				TLSCAFile:         "/path/to/ca",
 				TLSCertFile:       "/path/to/cert",
 				TLSKeyFile:        "/path/to/key",
-				ConnectionTimeout: 67,
+				ConnectionTimeout: "67",
 			},
 		},
 		{
@@ -91,7 +91,7 @@ func TestSession_fuseWithSession(t *testing.T) {
 				URI:               "mongodb://custom:27017",
 				User:              "customuser",
 				Password:          "custompass",
-				ConnectionTimeout: 67,
+				ConnectionTimeout: "67",
 			},
 			args: args{
 				defaultSession: &Session{
@@ -103,7 +103,7 @@ func TestSession_fuseWithSession(t *testing.T) {
 					AuthSource:        "admin",
 					ReplicaSet:        "rs0",
 					ReadPreference:    "PrimaryMode",
-					ConnectionTimeout: 23,
+					ConnectionTimeout: "23",
 				},
 			},
 			want: &Session{
@@ -115,7 +115,7 @@ func TestSession_fuseWithSession(t *testing.T) {
 				AuthSource:        "admin",
 				ReplicaSet:        "rs0",
 				ReadPreference:    "PrimaryMode",
-				ConnectionTimeout: 67,
+				ConnectionTimeout: "67",
 			},
 		},
 		{

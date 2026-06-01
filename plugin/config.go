@@ -15,6 +15,8 @@
 package plugin
 
 import (
+	"strconv"
+
 	"golang.zabbix.com/sdk/conf"
 	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/plugin"
@@ -48,13 +50,13 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
 	if p.options.LegacyTimeout != 0 {
 		p.Debugf("config value 'Plugins.MongoDB.Timeout' is deprecated")
 
-		if p.options.Default.ConnectionTimeout == 0 {
-			p.options.Default.ConnectionTimeout = p.options.LegacyTimeout
+		if p.options.Default.ConnectionTimeout == "" {
+			p.options.Default.ConnectionTimeout = strconv.Itoa(p.options.LegacyTimeout)
 		}
 	}
 
-	if p.options.Default.ConnectionTimeout == 0 {
-		p.options.Default.ConnectionTimeout = global.Timeout
+	if p.options.Default.ConnectionTimeout == "" {
+		p.options.Default.ConnectionTimeout = strconv.Itoa(global.Timeout)
 	}
 
 	if p.options.LegacyTimeout == 0 {
@@ -75,11 +77,47 @@ func (*Plugin) Validate(options any) error {
 	for sessionName := range opts.Sessions {
 		s := opts.Sessions[sessionName]
 
+		if s.ConnectionTimeout != "" {
+			ct, err := strconv.Atoi(s.ConnectionTimeout)
+			if err != nil {
+				return errs.Errorf(
+					"connection timeout '%v' must be an integer for session %s",
+					s.ConnectionTimeout,
+					sessionName,
+				)
+			}
+
+			if ct < 1 || ct > 30 {
+				return errs.Errorf(
+					"connection timeout '%v' for session %s must be between 1 and 30",
+					s.ConnectionTimeout,
+					sessionName,
+				)
+			}
+		}
+
 		fusedSession := s.fuseWithSession(&opts.Default)
 
 		err = fusedSession.validate()
 		if err != nil {
 			return errs.Wrapf(err, "invalid session `%s`", sessionName)
+		}
+	}
+
+	if opts.Default.ConnectionTimeout != "" {
+		ct, err := strconv.Atoi(opts.Default.ConnectionTimeout)
+		if err != nil {
+			return errs.Errorf(
+				"default connection timeout '%v' must be an integer",
+				opts.Default.ConnectionTimeout,
+			)
+		}
+
+		if ct < 1 || ct > 30 {
+			return errs.Errorf(
+				"default connection timeout '%v' must be between 1 and 30",
+				opts.Default.ConnectionTimeout,
+			)
 		}
 	}
 

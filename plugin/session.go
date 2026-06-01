@@ -40,8 +40,7 @@ type Session struct {
 	TLSCertFile string `conf:"name=TLSCertFile,optional"`
 	TLSKeyFile  string `conf:"name=TLSKeyFile,optional"`
 
-	// json tag is a temporary workaround until metric.SetDefaults() supports integers
-	ConnectionTimeout int `conf:"optional,range=1:30" json:"ConnectionTimeout,string"` //nolint:tagalign,tagliatelle
+	ConnectionTimeout string `conf:"name=ConnectionTimeout,optional"`
 }
 
 // fuseWithSession creates a new session by merging current session with default session.
