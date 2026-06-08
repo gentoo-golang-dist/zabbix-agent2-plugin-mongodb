@@ -83,7 +83,7 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 	}
 
 	p.Tracef("query timeout set to: %d", ctx.Timeout())
-	p.Tracef("connection timeout timeout set to: %d", connectionTimeout)
+	p.Tracef("connection timeout set to: %d", connectionTimeout)
 
 	conn, err := p.connMgr.GetConnection(uri, params, connectionTimeout)
 	if err != nil {
@@ -118,24 +118,6 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 	return result, err
 }
 
-func (p *Plugin) getConnectionTimeout(params map[string]string) (int, error) {
-	var connectionTimeout int
-	var err error
-
-	connectionTimeout, err = strconv.Atoi(params["ConnectionTimeout"])
-	if err != nil {
-		// shouldn't happen anyway
-		p.Tracef("failed to convert parameter connection timeout %s", err.Error())
-		connectionTimeout, err = strconv.Atoi(p.options.Default.ConnectionTimeout)
-		if err != nil {
-			p.Tracef("failed to convert default connection timeout %s", err.Error())
-			return 0, errs.New("failed to get connection timeout")
-		}
-	}
-
-	return connectionTimeout, nil
-}
-
 // Start implements the Runner interface and performs initialization when plugin is activated.
 func (p *Plugin) Start() {
 	handlers.Logger = p.Logger
@@ -150,4 +132,26 @@ func (p *Plugin) Start() {
 func (p *Plugin) Stop() {
 	p.connMgr.Destroy()
 	p.connMgr = nil
+}
+
+func (p *Plugin) getConnectionTimeout(params map[string]string) (int, error) {
+	var (
+		connectionTimeout int
+		err               error
+	)
+
+	connectionTimeout, err = strconv.Atoi(params["ConnectionTimeout"])
+	if err != nil {
+		// shouldn't happen anyway
+		p.Tracef("failed to convert parameter connection timeout %s", err.Error())
+
+		connectionTimeout, err = strconv.Atoi(p.options.Default.ConnectionTimeout)
+		if err != nil {
+			p.Tracef("failed to convert default connection timeout %s", err.Error())
+
+			return 0, errs.New("failed to get connection timeout")
+		}
+	}
+
+	return connectionTimeout, nil
 }

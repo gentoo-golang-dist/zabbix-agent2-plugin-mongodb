@@ -67,7 +67,10 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
 // Validate implements the Configurator interface.
 // Returns an error if validation of a plugin's configuration is failed.
 func (*Plugin) Validate(options any) error {
-	var opts PluginOptions
+	var (
+		opts PluginOptions
+		ct   int
+	)
 
 	err := conf.UnmarshalStrict(options, &opts)
 	if err != nil {
@@ -78,7 +81,7 @@ func (*Plugin) Validate(options any) error {
 		s := opts.Sessions[sessionName]
 
 		if s.ConnectionTimeout != "" {
-			ct, err := strconv.Atoi(s.ConnectionTimeout)
+			ct, err = strconv.Atoi(s.ConnectionTimeout)
 			if err != nil {
 				return errs.Errorf(
 					"connection timeout '%v' must be an integer for session %s",
@@ -105,7 +108,7 @@ func (*Plugin) Validate(options any) error {
 	}
 
 	if opts.Default.ConnectionTimeout != "" {
-		ct, err := strconv.Atoi(opts.Default.ConnectionTimeout)
+		ct, err = strconv.Atoi(opts.Default.ConnectionTimeout)
 		if err != nil {
 			return errs.Errorf(
 				"default connection timeout '%v' must be an integer",
