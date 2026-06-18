@@ -201,7 +201,11 @@ func (c *ConnManager) create(
 		return nil, errs.Wrap(err, "failed to start session")
 	}
 
-	err = session.Client().Ping(context.Background(), readpref.Nearest())
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(connectionTimeout)*time.Second)
+
+	defer cancel()
+
+	err = session.Client().Ping(ctx, readpref.Nearest())
 	if err != nil {
 		c.log.Debugf("session client ping failed: %s", ck.uri.Addr())
 
