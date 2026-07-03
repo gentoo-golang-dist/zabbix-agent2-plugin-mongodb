@@ -32,6 +32,7 @@ const (
 	verifyFull = "verify_full"
 )
 
+// MongoConn holds an active MongoDB session and its connection metadata.
 type MongoConn struct {
 	addr           string
 	timeout        time.Duration
