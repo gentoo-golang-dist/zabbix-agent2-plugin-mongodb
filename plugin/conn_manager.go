@@ -187,6 +187,11 @@ func (c *ConnManager) create(
 
 	err = client.Connect(context.Background())
 	if err != nil {
+		cleanupErr := client.Disconnect(context.Background())
+		if cleanupErr != nil {
+			c.log.Errf("failed to disconnect mongo client after connection failure: %s", cleanupErr)
+		}
+
 		return nil, errs.Wrap(err, "failed to connect to mongo")
 	}
 
@@ -194,9 +199,9 @@ func (c *ConnManager) create(
 	if err != nil {
 		c.log.Debugf("session start failed failed: %s", ck.uri.Addr())
 
-		cerr := closeSession(context.Background(), session)
-		if cerr != nil {
-			c.log.Warningf("session start clean-up failed: %s", cerr.Error())
+		cleanupErr := client.Disconnect(context.Background())
+		if cleanupErr != nil {
+			c.log.Errf("failed to disconnect mongo client after connection failure: %s", cleanupErr)
 		}
 
 		return nil, errs.Wrap(err, "failed to start session")
