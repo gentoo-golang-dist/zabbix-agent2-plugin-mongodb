@@ -201,7 +201,7 @@ func (c *ConnManager) create(
 
 		cleanupErr := client.Disconnect(context.Background())
 		if cleanupErr != nil {
-			c.log.Errf("failed to disconnect mongo client after connection failure: %s", cleanupErr)
+			c.log.Errf("failed to disconnect mongo client after start session failure: %s", cleanupErr)
 		}
 
 		return nil, errs.Wrap(err, "failed to start session")
