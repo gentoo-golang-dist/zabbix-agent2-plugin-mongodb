@@ -21,17 +21,16 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 func Test_oplogStatsHandler(t *testing.T) {
 	t.Parallel()
 
 	var (
-		opFirst     = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(6644097), I: 1}}}
-		opLast      = &bson.D{{Key: "ts", Value: &primitive.Timestamp{T: uint32(2178177), I: 1}}}
+		opFirst     = &bson.D{{Key: "ts", Value: &bson.Timestamp{T: uint32(6644097), I: 1}}}
+		opLast      = &bson.D{{Key: "ts", Value: &bson.Timestamp{T: uint32(2178177), I: 1}}}
 		oplogQuery  = fmt.Sprintf("%v", bson.M{"ts": bson.M{"$exists": true}})
 		newDataFunc = func(
 			resps []any, errs []error,

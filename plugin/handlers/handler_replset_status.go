@@ -21,8 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
@@ -89,7 +88,7 @@ func parseMember(m any) (Member, error) {
 	}
 
 	if v, ok := m.(rawMember)["optime"].(map[string]any); ok {
-		if pa, tsOk := v["ts"].(primitive.Timestamp); tsOk {
+		if pa, tsOk := v["ts"].(bson.Timestamp); tsOk {
 			member.optime = int(time.Unix(int64(pa.T), 0).Unix())
 		} else {
 			member.optime = int(int64(v["ts"].(float64)))
@@ -168,7 +167,7 @@ func ReplSetStatusHandler(ctx context.Context, s Session, _ map[string]string) (
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
 
-	if pa, ok := replSetGetStatus["members"].(primitive.A); ok {
+	if pa, ok := replSetGetStatus["members"].(bson.A); ok {
 		Logger.Debugf("members got as primitive A")
 
 		i := []any(pa)

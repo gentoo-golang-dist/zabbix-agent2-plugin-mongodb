@@ -17,7 +17,7 @@ package plugin
 import (
 	"strconv"
 
-	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/tlsconfig"
 	"golang.zabbix.com/sdk/uri"

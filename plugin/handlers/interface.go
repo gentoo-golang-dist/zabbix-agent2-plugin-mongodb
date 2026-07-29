@@ -18,7 +18,7 @@ import (
 	"context"
 	"errors"
 
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.zabbix.com/sdk/log"
 	"golang.zabbix.com/sdk/uri"
 )
