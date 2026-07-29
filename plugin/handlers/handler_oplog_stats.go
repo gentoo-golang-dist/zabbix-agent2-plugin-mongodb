@@ -71,7 +71,7 @@ func getTS(
 	ctx context.Context,
 	collection string,
 	localDb Database,
-	findOptions *options.FindOneOptions,
+	findOptions *options.FindOneOptionsBuilder,
 ) (int, int, error) {
 	findOptions.SetSort(bson.D{{Key: sortNatural, Value: -1}})
 
@@ -94,7 +94,7 @@ func getOplogStats(
 	ctx context.Context,
 	db Database,
 	collection string,
-	opt *options.FindOneOptions,
+	opt options.Lister[options.FindOneOptions],
 ) (int, error) {
 	var result bson.D
 

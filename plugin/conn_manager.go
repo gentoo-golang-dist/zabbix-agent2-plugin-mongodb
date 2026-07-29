@@ -180,12 +180,7 @@ func (c *ConnManager) create(
 		return nil, err
 	}
 
-	client, err := mongo.NewClient(opt)
-	if err != nil {
-		return nil, errs.Wrap(err, "failed to create mongo client")
-	}
-
-	err = client.Connect(context.Background())
+	client, err := mongo.Connect(opt)
 	if err != nil {
 		return nil, errs.Wrap(err, "failed to connect to mongo")
 	}
@@ -194,7 +189,7 @@ func (c *ConnManager) create(
 	if err != nil {
 		c.log.Debugf("session start failed failed: %s", ck.uri.Addr())
 
-		cerr := closeSession(context.Background(), session)
+		cerr := client.Disconnect(context.Background())
 		if cerr != nil {
 			c.log.Warningf("session start clean-up failed: %s", cerr.Error())
 		}

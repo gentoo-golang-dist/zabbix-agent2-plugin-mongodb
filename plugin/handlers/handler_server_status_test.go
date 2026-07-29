@@ -20,7 +20,6 @@ import (
 	"errors"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -79,9 +78,7 @@ func Test_serverStatusHandler(t *testing.T) {
 				return
 			}
 
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("serverStatusHandler() got = %v, want %v", got, tt.want)
-			}
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }

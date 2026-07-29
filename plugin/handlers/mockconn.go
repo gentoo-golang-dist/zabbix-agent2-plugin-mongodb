@@ -150,7 +150,7 @@ type MockMongoCollection struct {
 func (c *MockMongoCollection) Find(
 	_ context.Context,
 	query any,
-	_ ...*options.FindOptions,
+	_ ...options.Lister[options.FindOptions],
 ) (Query, error) {
 	queryHash := fmt.Sprintf("%v", query)
 	if q, ok := c.queries[queryHash]; ok {
@@ -171,7 +171,7 @@ func (c *MockMongoCollection) Find(
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
-	_ ...*options.FindOneOptions,
+	_ ...options.Lister[options.FindOneOptions],
 ) Query {
 	queryHash := fmt.Sprintf("%v", query)
 	if q, ok := c.queries[queryHash]; ok {

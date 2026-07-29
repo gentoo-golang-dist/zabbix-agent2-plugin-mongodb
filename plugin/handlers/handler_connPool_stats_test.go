@@ -18,10 +18,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -44,8 +42,6 @@ func Test_connPoolStatsHandler(t *testing.T) {
 	mockSession := NewMockConn()
 	db := mockSession.DB("test")
 	db.(*MockMongoDatabase).RunFunc = func(dbName, cmd string) ([]byte, error) {
-		fmt.Println("got dbName", dbName)
-		fmt.Println("got cmd", cmd)
 		if cmd == "connPoolStats" {
 			return bson.Marshal(testData)
 		}
@@ -81,9 +77,8 @@ func Test_connPoolStatsHandler(t *testing.T) {
 
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("connPoolStatsHandler() got = %v, want %v", got, tt.want)
-			}
+
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }

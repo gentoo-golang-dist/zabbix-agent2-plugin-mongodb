@@ -20,7 +20,6 @@ import (
 	"errors"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -79,9 +78,7 @@ func Test_replSetConfigHandler(t *testing.T) {
 				return
 			}
 
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("replSetConfigHandler() got = %v, want %v", got, tt.want)
-			}
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }

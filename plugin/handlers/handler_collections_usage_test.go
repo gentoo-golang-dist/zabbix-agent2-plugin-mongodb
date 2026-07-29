@@ -20,7 +20,6 @@ import (
 	"errors"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -78,9 +77,8 @@ func Test_collectionsUsageHandler(t *testing.T) {
 
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("collectionsUsageHandler() got = %v, want %v", got, tt.want)
-			}
+
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }

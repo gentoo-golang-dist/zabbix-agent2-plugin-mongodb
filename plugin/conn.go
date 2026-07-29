@@ -36,7 +36,7 @@ type MongoConn struct {
 	addr           string
 	timeout        time.Duration
 	lastTimeAccess time.Time
-	session        mongo.Session
+	session        *mongo.Session
 }
 
 // MongoDatabase wraps a mgo.Database to embed methods in models.
@@ -127,7 +127,7 @@ func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
 func (c *MongoCollection) Find( //nolint:ireturn
 	ctx context.Context,
 	query any,
-	opts ...*options.FindOptions,
+	opts ...options.Lister[options.FindOptions],
 ) (handlers.Query, error) {
 	cursor, err := c.Collection.Find(ctx, query, opts...)
 	if err != nil {
@@ -141,7 +141,7 @@ func (c *MongoCollection) Find( //nolint:ireturn
 func (c *MongoCollection) FindOne( //nolint:ireturn
 	ctx context.Context,
 	query any,
-	opts ...*options.FindOneOptions,
+	opts ...options.Lister[options.FindOneOptions],
 ) handlers.Query {
 	return &MongoQuery{
 		SingleResult: c.Collection.FindOne(
@@ -194,7 +194,7 @@ func (conn *MongoConn) checkConnection() {
 	}
 }
 
-func closeSession(ctx context.Context, session mongo.Session) error {
+func closeSession(ctx context.Context, session *mongo.Session) error {
 	session.EndSession(ctx)
 
 	err := session.Client().Disconnect(ctx)

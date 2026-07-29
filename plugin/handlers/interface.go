@@ -54,8 +54,8 @@ type Database interface {
 }
 
 type Collection interface {
-	Find(ctx context.Context, query any, opts ...*options.FindOptions) (q Query, err error)
-	FindOne(ctx context.Context, query any, opts ...*options.FindOneOptions) Query
+	Find(ctx context.Context, query any, opts ...options.Lister[options.FindOptions]) (q Query, err error)
+	FindOne(ctx context.Context, query any, opts ...options.Lister[options.FindOneOptions]) Query
 }
 
 type Query interface {
