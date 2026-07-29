@@ -221,7 +221,9 @@ func (c *ConnManager) create(
 
 // createOptions creates mongo client options based on config file, given parameters and URI parameter.
 func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error) {
-	opt := options.Client()
+	opt := options.Client().SetBSONOptions(&options.BSONOptions{
+		DefaultDocumentM: true,
+	})
 
 	if ck.hasAuth() {
 		creds := options.Credential{
