@@ -20,9 +20,9 @@ import (
 	"errors"
 	"io/ioutil"
 	"log"
-	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -35,6 +35,20 @@ func Test_serverStatusHandler(t *testing.T) {
 	}
 
 	err = json.Unmarshal(jsonData, &testData)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	wantValue := cloneBSONValue(testData)
+
+	want, ok := wantValue.(bson.M)
+	if !ok {
+		t.Fatalf("cloneBSONValue() returned %T, want bson.M", wantValue)
+	}
+
+	addServerStatusCompatibilityFields(want)
+
+	wantJSON, err := json.Marshal(want)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -64,7 +78,7 @@ func Test_serverStatusHandler(t *testing.T) {
 			args: args{
 				s: mockSession,
 			},
-			want:    strings.TrimSpace(string(jsonData)),
+			want:    string(wantJSON),
 			wantErr: nil,
 		},
 	}
@@ -79,6 +93,145 @@ func Test_serverStatusHandler(t *testing.T) {
 			}
 
 			assertJSONEqual(t, got, tt.want)
+		})
+	}
+}
+
+//nolint:goconst // Repeated BSON fixture keys are clearer as literals.
+func Test_addServerStatusCompatibilityFields(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		input bson.M
+		want  bson.M
+	}{
+		{
+			name: "legacy fields populate current aliases",
+			input: bson.M{
+				"wiredTiger": bson.M{
+					"cache": bson.M{
+						"maximum page size seen at eviction":      10,
+						"pages evicted by application threads":    11,
+						"unrelated native WiredTiger cache field": 12,
+					},
+					"concurrentTransactions": bson.M{"read": bson.M{"available": 13}},
+				},
+				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
+					"count": 14, "maxSizeBytes": 15, "sizeBytes": 16,
+				}}},
+			},
+			want: bson.M{
+				"wiredTiger": bson.M{
+					"cache": bson.M{
+						"maximum page size at eviction":              10,
+						"maximum page size seen at eviction":         10,
+						"page evict attempts by application threads": 11,
+						"pages evicted by application threads":       11,
+						"unrelated native WiredTiger cache field":    12,
+					},
+					"concurrentTransactions": bson.M{"read": bson.M{"available": 13}},
+				},
+				"queues": bson.M{
+					"execution": bson.M{"read": bson.M{"available": 13}},
+				},
+				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
+					"count": 14, "maxSizeBytes": 15, "sizeBytes": 16,
+					"apply": bson.M{"count": 14, "maxSizeBytes": 15, "sizeBytes": 16},
+					"write": bson.M{"count": 14, "maxSizeBytes": 15, "sizeBytes": 16},
+				}}},
+			},
+		},
+		{
+			name: "current fields populate legacy aliases",
+			input: bson.M{
+				"queues": bson.M{
+					"execution": bson.M{"write": bson.M{"available": 20}},
+				},
+				"wiredTiger": bson.M{"cache": bson.M{
+					"maximum page size seen at eviction":         21,
+					"page evict attempts by application threads": 22,
+				}},
+				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
+					"apply": bson.M{"count": 23},
+					"write": bson.M{"count": 24, "maxSizeBytes": 25, "sizeBytes": 26},
+				}}},
+			},
+			want: bson.M{
+				"queues": bson.M{
+					"execution": bson.M{"write": bson.M{"available": 20}},
+				},
+				"wiredTiger": bson.M{
+					"cache": bson.M{
+						"maximum page size at eviction":              21,
+						"maximum page size seen at eviction":         21,
+						"page evict attempts by application threads": 22,
+						"pages evicted by application threads":       22,
+					},
+					"concurrentTransactions": bson.M{"write": bson.M{"available": 20}},
+				},
+				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
+					"apply": bson.M{"count": 23, "maxSizeBytes": 25, "sizeBytes": 26},
+					"count": 24, "maxSizeBytes": 25, "sizeBytes": 26,
+					"write": bson.M{"count": 24, "maxSizeBytes": 25, "sizeBytes": 26},
+				}}},
+			},
+		},
+		{
+			name: "native values are not overwritten",
+			input: bson.M{
+				"wiredTiger": bson.M{
+					"cache": bson.M{
+						"maximum page size at eviction":              30,
+						"maximum page size seen at eviction":         31,
+						"page evict attempts by application threads": 32,
+						"pages evicted by application threads":       33,
+					},
+					"concurrentTransactions": bson.M{
+						"native": "legacy", "legacyOnly": true,
+					},
+				},
+				"queues": bson.M{"execution": bson.M{
+					"native": "current", "currentOnly": true,
+				}},
+				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
+					"count": 34,
+					"write": bson.M{"count": 35},
+				}}},
+			},
+			want: bson.M{
+				"wiredTiger": bson.M{
+					"cache": bson.M{
+						"maximum page size at eviction":              30,
+						"maximum page size seen at eviction":         31,
+						"page evict attempts by application threads": 32,
+						"pages evicted by application threads":       33,
+					},
+					"concurrentTransactions": bson.M{
+						"native": "legacy", "legacyOnly": true, "currentOnly": true,
+					},
+				},
+				"queues": bson.M{"execution": bson.M{
+					"native": "current", "currentOnly": true, "legacyOnly": true,
+				}},
+				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
+					"count": 34,
+					"apply": bson.M{"count": 34},
+					"write": bson.M{"count": 35},
+				}}},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			addServerStatusCompatibilityFields(tt.input)
+
+			if diff := cmp.Diff(tt.want, tt.input); diff != "" {
+				t.Errorf("addServerStatusCompatibilityFields() mismatch (-want +got):\n%s", diff)
+			}
 		})
 	}
 }
