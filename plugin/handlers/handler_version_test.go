@@ -105,7 +105,8 @@ func TestVersionHandler(t *testing.T) {
 				return
 			}
 
-			if diff := cmp.Diff(tt.want, got); diff != "" {
+			diff := cmp.Diff(tt.want, got)
+			if diff != "" {
 				t.Fatalf("VersionHandler() = %s", diff)
 			}
 		})

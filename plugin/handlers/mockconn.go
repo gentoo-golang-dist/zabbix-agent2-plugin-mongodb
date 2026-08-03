@@ -40,7 +40,8 @@ func NewMockConn() *MockConn {
 }
 
 func (conn *MockConn) DB(name string) Database {
-	if db, ok := conn.dbs[name]; ok {
+	db, ok := conn.dbs[name]
+	if ok {
 		return db
 	}
 
@@ -85,7 +86,8 @@ type MockMongoDatabase struct {
 }
 
 func (d *MockMongoDatabase) C(name string) Collection {
-	if col, ok := d.collections[name]; ok {
+	col, ok := d.collections[name]
+	if ok {
 		return col
 	}
 
@@ -153,7 +155,9 @@ func (c *MockMongoCollection) Find(
 	_ ...options.Lister[options.FindOptions],
 ) (Query, error) {
 	queryHash := fmt.Sprintf("%v", query)
-	if q, ok := c.queries[queryHash]; ok {
+
+	q, ok := c.queries[queryHash]
+	if ok {
 		return q, nil
 	}
 
@@ -174,7 +178,9 @@ func (c *MockMongoCollection) FindOne(
 	_ ...options.Lister[options.FindOneOptions],
 ) Query {
 	queryHash := fmt.Sprintf("%v", query)
-	if q, ok := c.queries[queryHash]; ok {
+
+	q, ok := c.queries[queryHash]
+	if ok {
 		return q
 	}
 

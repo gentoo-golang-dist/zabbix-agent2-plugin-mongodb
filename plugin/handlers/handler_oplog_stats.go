@@ -108,7 +108,8 @@ func getOplogStats(
 
 	for _, op := range result {
 		if op.Key == timestampBSONName {
-			if pt, ok := op.Value.(bson.Timestamp); ok {
+			pt, ok := op.Value.(bson.Timestamp)
+			if ok {
 				out = int(time.Unix(int64(pt.T), 0).Unix())
 			}
 		}

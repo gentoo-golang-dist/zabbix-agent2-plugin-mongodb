@@ -25,7 +25,8 @@ func assertJSONEqual(t *testing.T, got, want any) {
 	t.Helper()
 
 	if want == nil || got == nil {
-		if diff := cmp.Diff(want, got); diff != "" {
+		diff := cmp.Diff(want, got)
+		if diff != "" {
 			t.Errorf("JSON mismatch (-want +got):\n%s", diff)
 		}
 
@@ -56,7 +57,8 @@ func assertJSONEqual(t *testing.T, got, want any) {
 		t.Fatalf("failed to parse expected JSON: %v", err)
 	}
 
-	if diff := cmp.Diff(wantJSON, gotJSON); diff != "" {
+	diff := cmp.Diff(wantJSON, gotJSON)
+	if diff != "" {
 		t.Errorf("JSON mismatch (-want +got):\n%s", diff)
 	}
 }

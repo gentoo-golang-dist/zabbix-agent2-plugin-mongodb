@@ -146,7 +146,8 @@ func Test_oplogStatsHandler(t *testing.T) {
 				)
 			}
 
-			if diff := cmp.Diff(tt.want, got); diff != "" {
+			diff := cmp.Diff(tt.want, got)
+			if diff != "" {
 				t.Fatalf("oplogStatsHandler() mismatch (-want +got):\n%s", diff)
 			}
 		})

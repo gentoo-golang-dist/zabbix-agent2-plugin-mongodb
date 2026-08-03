@@ -184,7 +184,8 @@ func TestSession_fuseWithSession(t *testing.T) {
 
 			got := s.fuseWithSession(tt.args.defaultSession)
 
-			if diff := cmp.Diff(tt.want, got); diff != "" {
+			diff := cmp.Diff(tt.want, got)
+			if diff != "" {
 				t.Fatalf("Session.fuseWithSession() mismatch (-want +got):\n%s", diff)
 			}
 		})

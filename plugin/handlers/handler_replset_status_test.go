@@ -75,7 +75,8 @@ func TestInjectExtendedMembersStatsBSONDocuments(t *testing.T) {
 		t.Fatalf("injectExtendedMembersStats() error = %v", err)
 	}
 
-	if diff := cmp.Diff(want, members); diff != "" {
+	diff := cmp.Diff(want, members)
+	if diff != "" {
 		t.Errorf("injectExtendedMembersStats() mismatch (-want +got):\n%s", diff)
 	}
 }

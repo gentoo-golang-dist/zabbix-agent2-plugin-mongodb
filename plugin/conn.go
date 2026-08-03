@@ -188,7 +188,8 @@ func (conn *MongoConn) updateAccessTime() {
 
 // checkConnection implements db reconnection.
 func (conn *MongoConn) checkConnection() {
-	if err := conn.Ping(context.Background()); err != nil {
+	err := conn.Ping(context.Background())
+	if err != nil {
 		Impl.Errf("Failed to ping connection - %q", conn.addr)
 		Impl.Debugf("Reconnect logic unimplemented")
 	}

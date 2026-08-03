@@ -97,9 +97,19 @@ func Test_serverStatusHandler(t *testing.T) {
 	}
 }
 
-//nolint:goconst // Repeated BSON fixture keys are clearer as literals.
 func Test_addServerStatusCompatibilityFields(t *testing.T) {
 	t.Parallel()
+
+	const (
+		availableField                      = "available"
+		currentValue                        = "current"
+		currentOnlyField                    = "currentOnly"
+		legacyValue                         = "legacy"
+		legacyOnlyField                     = "legacyOnly"
+		nativeField                         = "native"
+		readField                           = "read"
+		unrelatedNativeWiredTigerCacheField = "unrelated native WiredTiger cache field"
+	)
 
 	tests := []struct {
 		name  string
@@ -109,115 +119,131 @@ func Test_addServerStatusCompatibilityFields(t *testing.T) {
 		{
 			name: "legacy fields populate current aliases",
 			input: bson.M{
-				"wiredTiger": bson.M{
-					"cache": bson.M{
-						"maximum page size seen at eviction":      10,
-						"pages evicted by application threads":    11,
-						"unrelated native WiredTiger cache field": 12,
+				serverStatusWiredTigerField: bson.M{
+					serverStatusCacheField: bson.M{
+						serverStatusMaximumPageSizeSeenField: 10,
+						serverStatusPagesEvictedField:        11,
+						unrelatedNativeWiredTigerCacheField:  12,
 					},
-					"concurrentTransactions": bson.M{"read": bson.M{"available": 13}},
+					serverStatusConcurrentTransactionsField: bson.M{
+						readField: bson.M{availableField: 13},
+					},
 				},
-				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
-					"count": 14, "maxSizeBytes": 15, "sizeBytes": 16,
+				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
+					serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
 				}}},
 			},
 			want: bson.M{
-				"wiredTiger": bson.M{
-					"cache": bson.M{
-						"maximum page size at eviction":              10,
-						"maximum page size seen at eviction":         10,
-						"page evict attempts by application threads": 11,
-						"pages evicted by application threads":       11,
-						"unrelated native WiredTiger cache field":    12,
+				serverStatusWiredTigerField: bson.M{
+					serverStatusCacheField: bson.M{
+						serverStatusMaximumPageSizeField:     10,
+						serverStatusMaximumPageSizeSeenField: 10,
+						serverStatusPageEvictAttemptsField:   11,
+						serverStatusPagesEvictedField:        11,
+						unrelatedNativeWiredTigerCacheField:  12,
 					},
-					"concurrentTransactions": bson.M{"read": bson.M{"available": 13}},
+					serverStatusConcurrentTransactionsField: bson.M{
+						readField: bson.M{availableField: 13},
+					},
 				},
-				"queues": bson.M{
-					"execution": bson.M{"read": bson.M{"available": 13}},
+				serverStatusQueuesField: bson.M{
+					serverStatusExecutionField: bson.M{readField: bson.M{availableField: 13}},
 				},
-				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
-					"count": 14, "maxSizeBytes": 15, "sizeBytes": 16,
-					"apply": bson.M{"count": 14, "maxSizeBytes": 15, "sizeBytes": 16},
-					"write": bson.M{"count": 14, "maxSizeBytes": 15, "sizeBytes": 16},
+				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
+					serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
+					serverStatusApplyField: bson.M{
+						serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
+					},
+					serverStatusWriteField: bson.M{
+						serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
+					},
 				}}},
 			},
 		},
 		{
 			name: "current fields populate legacy aliases",
 			input: bson.M{
-				"queues": bson.M{
-					"execution": bson.M{"write": bson.M{"available": 20}},
+				serverStatusQueuesField: bson.M{
+					serverStatusExecutionField: bson.M{serverStatusWriteField: bson.M{availableField: 20}},
 				},
-				"wiredTiger": bson.M{"cache": bson.M{
-					"maximum page size seen at eviction":         21,
-					"page evict attempts by application threads": 22,
+				serverStatusWiredTigerField: bson.M{serverStatusCacheField: bson.M{
+					serverStatusMaximumPageSizeSeenField: 21,
+					serverStatusPageEvictAttemptsField:   22,
 				}},
-				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
-					"apply": bson.M{"count": 23},
-					"write": bson.M{"count": 24, "maxSizeBytes": 25, "sizeBytes": 26},
+				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
+					serverStatusApplyField: bson.M{serverStatusCountField: 23},
+					serverStatusWriteField: bson.M{
+						serverStatusCountField: 24, serverStatusMaxSizeBytesField: 25, serverStatusSizeBytesField: 26,
+					},
 				}}},
 			},
 			want: bson.M{
-				"queues": bson.M{
-					"execution": bson.M{"write": bson.M{"available": 20}},
+				serverStatusQueuesField: bson.M{
+					serverStatusExecutionField: bson.M{serverStatusWriteField: bson.M{availableField: 20}},
 				},
-				"wiredTiger": bson.M{
-					"cache": bson.M{
-						"maximum page size at eviction":              21,
-						"maximum page size seen at eviction":         21,
-						"page evict attempts by application threads": 22,
-						"pages evicted by application threads":       22,
+				serverStatusWiredTigerField: bson.M{
+					serverStatusCacheField: bson.M{
+						serverStatusMaximumPageSizeField:     21,
+						serverStatusMaximumPageSizeSeenField: 21,
+						serverStatusPageEvictAttemptsField:   22,
+						serverStatusPagesEvictedField:        22,
 					},
-					"concurrentTransactions": bson.M{"write": bson.M{"available": 20}},
+					serverStatusConcurrentTransactionsField: bson.M{
+						serverStatusWriteField: bson.M{availableField: 20},
+					},
 				},
-				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
-					"apply": bson.M{"count": 23, "maxSizeBytes": 25, "sizeBytes": 26},
-					"count": 24, "maxSizeBytes": 25, "sizeBytes": 26,
-					"write": bson.M{"count": 24, "maxSizeBytes": 25, "sizeBytes": 26},
+				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
+					serverStatusApplyField: bson.M{
+						serverStatusCountField: 23, serverStatusMaxSizeBytesField: 25, serverStatusSizeBytesField: 26,
+					},
+					serverStatusCountField: 24, serverStatusMaxSizeBytesField: 25, serverStatusSizeBytesField: 26,
+					serverStatusWriteField: bson.M{
+						serverStatusCountField: 24, serverStatusMaxSizeBytesField: 25, serverStatusSizeBytesField: 26,
+					},
 				}}},
 			},
 		},
 		{
 			name: "native values are not overwritten",
 			input: bson.M{
-				"wiredTiger": bson.M{
-					"cache": bson.M{
-						"maximum page size at eviction":              30,
-						"maximum page size seen at eviction":         31,
-						"page evict attempts by application threads": 32,
-						"pages evicted by application threads":       33,
+				serverStatusWiredTigerField: bson.M{
+					serverStatusCacheField: bson.M{
+						serverStatusMaximumPageSizeField:     30,
+						serverStatusMaximumPageSizeSeenField: 31,
+						serverStatusPageEvictAttemptsField:   32,
+						serverStatusPagesEvictedField:        33,
 					},
-					"concurrentTransactions": bson.M{
-						"native": "legacy", "legacyOnly": true,
+					serverStatusConcurrentTransactionsField: bson.M{
+						nativeField: legacyValue, legacyOnlyField: true,
 					},
 				},
-				"queues": bson.M{"execution": bson.M{
-					"native": "current", "currentOnly": true,
+				serverStatusQueuesField: bson.M{serverStatusExecutionField: bson.M{
+					nativeField: currentValue, currentOnlyField: true,
 				}},
-				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
-					"count": 34,
-					"write": bson.M{"count": 35},
+				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
+					serverStatusCountField: 34,
+					serverStatusWriteField: bson.M{serverStatusCountField: 35},
 				}}},
 			},
 			want: bson.M{
-				"wiredTiger": bson.M{
-					"cache": bson.M{
-						"maximum page size at eviction":              30,
-						"maximum page size seen at eviction":         31,
-						"page evict attempts by application threads": 32,
-						"pages evicted by application threads":       33,
+				serverStatusWiredTigerField: bson.M{
+					serverStatusCacheField: bson.M{
+						serverStatusMaximumPageSizeField:     30,
+						serverStatusMaximumPageSizeSeenField: 31,
+						serverStatusPageEvictAttemptsField:   32,
+						serverStatusPagesEvictedField:        33,
 					},
-					"concurrentTransactions": bson.M{
-						"native": "legacy", "legacyOnly": true, "currentOnly": true,
+					serverStatusConcurrentTransactionsField: bson.M{
+						nativeField: legacyValue, legacyOnlyField: true, currentOnlyField: true,
 					},
 				},
-				"queues": bson.M{"execution": bson.M{
-					"native": "current", "currentOnly": true, "legacyOnly": true,
+				serverStatusQueuesField: bson.M{serverStatusExecutionField: bson.M{
+					nativeField: currentValue, currentOnlyField: true, legacyOnlyField: true,
 				}},
-				"metrics": bson.M{"repl": bson.M{"buffer": bson.M{
-					"count": 34,
-					"apply": bson.M{"count": 34},
-					"write": bson.M{"count": 35},
+				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
+					serverStatusCountField: 34,
+					serverStatusApplyField: bson.M{serverStatusCountField: 34},
+					serverStatusWriteField: bson.M{serverStatusCountField: 35},
 				}}},
 			},
 		},
@@ -229,7 +255,8 @@ func Test_addServerStatusCompatibilityFields(t *testing.T) {
 
 			addServerStatusCompatibilityFields(tt.input)
 
-			if diff := cmp.Diff(tt.want, tt.input); diff != "" {
+			diff := cmp.Diff(tt.want, tt.input)
+			if diff != "" {
 				t.Errorf("addServerStatusCompatibilityFields() mismatch (-want +got):\n%s", diff)
 			}
 		})
