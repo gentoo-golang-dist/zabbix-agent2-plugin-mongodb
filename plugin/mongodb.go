@@ -83,7 +83,7 @@ func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.Context
 		return nil, err
 	}
 
-	p.Debugf("Params: %v", params)
+	p.Debugf("Params: %v", metric.SanitizeParams(params, []string{uriParam, passwordParam}))
 
 	timeout := conn.getTimeout()
 
