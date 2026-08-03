@@ -60,15 +60,11 @@ type MongoQuery struct {
 
 // DB shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
 func (conn *MongoConn) DB(name string) handlers.Database {
-	conn.checkConnection()
-
 	return &MongoDatabase{Database: conn.session.Client().Database(name)}
 }
 
 // DatabaseNames returns a list of database names.
 func (conn *MongoConn) DatabaseNames(ctx context.Context) ([]string, error) {
-	conn.checkConnection()
-
 	names, err := conn.session.Client().
 		ListDatabaseNames(ctx, bson.D{})
 	if err != nil {
@@ -184,15 +180,6 @@ func (q *MongoQuery) GetSingle(result any) error {
 // updateAccessTime updates the last time a connection was accessed.
 func (conn *MongoConn) updateAccessTime() {
 	conn.lastTimeAccess = time.Now()
-}
-
-// checkConnection implements db reconnection.
-func (conn *MongoConn) checkConnection() {
-	err := conn.Ping(context.Background())
-	if err != nil {
-		Impl.Errf("Failed to ping connection - %q", conn.addr)
-		Impl.Debugf("Reconnect logic unimplemented")
-	}
 }
 
 func closeSession(ctx context.Context, session *mongo.Session) error {
