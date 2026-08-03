@@ -99,7 +99,9 @@ Accepted values: SCRAM-SHA-1, SCRAM-SHA-256, MONGODB-X509
 
 **Plugins.MongoDB.Sessions.<session_name>.ReadPreference** — Connection order to nodes in ReplicaSet of MongoDB server. Determines the order of nodes for connection or fallback. Unavailable at Direct setting set to true, agent will fail to start.  
 *Default value:* empty  
-Accepted values: PrimaryMode, PrimaryPreferredMode, SecondaryMode, SecondaryPreferredMode, NearestMode
+Accepted values: primary, primaryPreferred, secondary, secondaryPreferred, nearest, PrimaryMode, PrimaryPreferredMode, SecondaryMode, SecondaryPreferredMode, NearestMode
+
+The values `primary`, `primaryPreferred`, `secondary`, `secondaryPreferred`, and `nearest` are preferred. Values ending in `Mode` are supported as legacy compatibility aliases.
 
 **Plugins.MongoDB.Sessions.<session_name>.TLSConnect** — encryption type for MongoDB connection. If no value is provided, non TLS connection will be established.  
 *Default value:* empty
