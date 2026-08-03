@@ -195,8 +195,6 @@ func TestSession_fuseWithSession(t *testing.T) {
 func TestSession_validate(t *testing.T) {
 	t.Parallel()
 
-	allowedURISchemes = []string{"mongodb", "mongodb+srv"}
-
 	type fields struct {
 		URI            string
 		Password       string
@@ -324,8 +322,6 @@ func TestSession_validate(t *testing.T) {
 
 func TestSession_validateURI(t *testing.T) {
 	t.Parallel()
-
-	allowedURISchemes = []string{"mongodb", "mongodb+srv"}
 
 	type fields struct {
 		URI      string
