@@ -17,9 +17,52 @@ package plugin
 import (
 	"testing"
 
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
 	"golang.zabbix.com/sdk/uri"
 )
+
+func TestReadPreferenceMode(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		value string
+		want  readpref.Mode
+	}{
+		{name: "legacy primary", value: legacyPrimaryMode, want: readpref.PrimaryMode},
+		{name: "legacy primary preferred", value: legacyPrimaryPreferredMode, want: readpref.PrimaryPreferredMode},
+		{name: "legacy secondary", value: legacySecondaryMode, want: readpref.SecondaryMode},
+		{
+			name:  "legacy secondary preferred",
+			value: legacySecondaryPreferredMode,
+			want:  readpref.SecondaryPreferredMode,
+		},
+		{name: "legacy nearest", value: legacyNearestMode, want: readpref.NearestMode},
+		{name: "current primary", value: currentPrimaryMode, want: readpref.PrimaryMode},
+		{name: "current primary preferred", value: currentPrimaryPreferredMode, want: readpref.PrimaryPreferredMode},
+		{name: "current secondary", value: currentSecondaryMode, want: readpref.SecondaryMode},
+		{
+			name:  "current secondary preferred",
+			value: currentSecondaryPreferredMode,
+			want:  readpref.SecondaryPreferredMode,
+		},
+		{name: "current nearest", value: currentNearestMode, want: readpref.NearestMode},
+		{name: "empty falls back to primary", want: readpref.PrimaryMode},
+		{name: "invalid falls back to primary", value: "invalid", want: readpref.PrimaryMode},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := readPreferenceMode(tt.value)
+			if got != tt.want {
+				t.Errorf("readPreferenceMode(%q) = %v, want %v", tt.value, got, tt.want)
+			}
+		})
+	}
+}
 
 func TestNewConnKeyEquivalentParametersReuseCacheEntry(t *testing.T) {
 	t.Parallel()

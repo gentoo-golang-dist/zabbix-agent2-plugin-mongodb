@@ -50,11 +50,6 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 		direct = false
 	}
 
-	preferredMode, err := readpref.ModeFromString(params[readPreferenceParam])
-	if err != nil {
-		preferredMode = readpref.PrimaryMode
-	}
-
 	return &connKey{
 		uri:            *u,
 		rawURI:         params[uriParam],
@@ -62,13 +57,36 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 		authMechanism:  params[authMechanismParam],
 		authSource:     params[authSourceParam],
 		replicaSet:     params[replicaSetParam],
-		readPreference: preferredMode,
+		readPreference: readPreferenceMode(params[readPreferenceParam]),
 
 		tlsConnect: tlsType,
 		tlsCA:      params[tlsCAParam],
 		tlsCert:    params[tlsCertParam],
 		tlsKey:     params[tlsKeyParam],
 	}
+}
+
+func readPreferenceMode(value string) readpref.Mode {
+	switch value {
+	case legacyPrimaryMode:
+		value = currentPrimaryMode
+	case legacyPrimaryPreferredMode:
+		value = currentPrimaryPreferredMode
+	case legacySecondaryMode:
+		value = currentSecondaryMode
+	case legacySecondaryPreferredMode:
+		value = currentSecondaryPreferredMode
+	case legacyNearestMode:
+		value = currentNearestMode
+	default:
+	}
+
+	mode, err := readpref.ModeFromString(value)
+	if err != nil {
+		return readpref.PrimaryMode
+	}
+
+	return mode
 }
 
 func (k *connKey) createTLS() (*tlsconfig.Details, error) {

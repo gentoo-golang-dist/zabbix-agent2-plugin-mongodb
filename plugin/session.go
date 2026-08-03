@@ -33,7 +33,7 @@ type Session struct {
 	AuthMechanism  string `conf:"optional,enum=SCRAM-SHA-1;SCRAM-SHA-256;MONGODB-X509"`
 	AuthSource     string `conf:"optional"`
 	ReplicaSet     string `conf:"optional"`
-	ReadPreference string `conf:"optional,enum=PrimaryMode;PrimaryPreferredMode;SecondaryMode;SecondaryPreferredMode;NearestMode"` //nolint:lll //tag cannot be split.
+	ReadPreference string `conf:"optional,enum=PrimaryMode;PrimaryPreferredMode;SecondaryMode;SecondaryPreferredMode;NearestMode;primary;primaryPreferred;secondary;secondaryPreferred;nearest"` //nolint:lll //tag cannot be split.
 
 	TLSConnect  string `conf:"name=TLSConnect,optional,enum=required;verify_ca;verify_full"`
 	TLSCAFile   string `conf:"name=TLSCAFile,optional"`

@@ -55,6 +55,17 @@ const (
 	replicaSetParam     = "ReplicaSet"
 	readPreferenceParam = "ReadPreference"
 
+	legacyPrimaryMode             = "PrimaryMode"
+	legacyPrimaryPreferredMode    = "PrimaryPreferredMode"
+	legacySecondaryMode           = "SecondaryMode"
+	legacySecondaryPreferredMode  = "SecondaryPreferredMode"
+	legacyNearestMode             = "NearestMode"
+	currentPrimaryMode            = "primary"
+	currentPrimaryPreferredMode   = "primaryPreferred"
+	currentSecondaryMode          = "secondary"
+	currentSecondaryPreferredMode = "secondaryPreferred"
+	currentNearestMode            = "nearest"
+
 	tlsConnectParam = "TLSConnect"
 	tlsCAParam      = "TLSCAFile"
 	tlsCertParam    = "TLSCertFile"
@@ -141,11 +152,16 @@ var (
 				WithValidator(metric.SetValidator{
 			Set: []string{
 				"",
-				"PrimaryMode",
-				"PrimaryPreferredMode",
-				"SecondaryMode",
-				"SecondaryPreferredMode",
-				"SecondaryPreferredMode",
+				legacyPrimaryMode,
+				legacyPrimaryPreferredMode,
+				legacySecondaryMode,
+				legacySecondaryPreferredMode,
+				legacyNearestMode,
+				currentPrimaryMode,
+				currentPrimaryPreferredMode,
+				currentSecondaryMode,
+				currentSecondaryPreferredMode,
+				currentNearestMode,
 			},
 			CaseInsensitive: false,
 		})
