@@ -27,10 +27,8 @@ import (
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
-const (
-	Name       = "MongoDB"
-	hkInterval = 10
-)
+// Name is the MongoDB plugin name.
+const Name = "MongoDB"
 
 var Impl Plugin
 
@@ -118,7 +116,6 @@ func (p *Plugin) Start() {
 	p.connMgr = NewConnManager(
 		time.Duration(p.options.KeepAlive)*time.Second,
 		time.Duration(p.options.Timeout)*time.Second,
-		hkInterval*time.Second,
 		p.Logger,
 	)
 }

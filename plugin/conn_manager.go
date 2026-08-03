@@ -41,7 +41,7 @@ type ConnManager struct {
 
 // NewConnManager initializes connManager structure and runs Go Routine that watches for unused connections.
 func NewConnManager(
-	keepAlive, timeout, hkInterval time.Duration,
+	keepAlive, timeout time.Duration,
 	logger log.Logger,
 ) *ConnManager {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -54,7 +54,7 @@ func NewConnManager(
 		log:         logger,
 	}
 
-	go connMgr.housekeeper(ctx, hkInterval)
+	go connMgr.housekeeper(ctx)
 
 	return connMgr
 }
@@ -155,8 +155,8 @@ func (c *ConnManager) closeAll(ctx context.Context) {
 }
 
 // housekeeper repeatedly checks for unused connections and close them.
-func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
-	ticker := time.NewTicker(interval)
+func (c *ConnManager) housekeeper(ctx context.Context) {
+	ticker := time.NewTicker(10 * time.Second)
 
 	for {
 		select {
@@ -242,11 +242,16 @@ func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error)
 		return nil, errs.Wrap(err, "failed to apply TLS configuration")
 	}
 
+	readPreference, err := readpref.New(ck.readPreference)
+	if err != nil {
+		readPreference = readpref.Primary()
+	}
+
 	opt.SetHosts([]string{ck.uri.Addr()}).
 		SetConnectTimeout(c.timeout).
 		SetServerSelectionTimeout(c.timeout).
 		SetReplicaSet(ck.replicaSet).
-		SetReadPreference(ck.readPreference)
+		SetReadPreference(readPreference)
 
 	switch ck.uri.Scheme() {
 	// such switch case has been added to support old type of the configuration.

@@ -31,7 +31,7 @@ type connKey struct {
 	authMechanism  string
 	authSource     string
 	replicaSet     string
-	readPreference *readpref.ReadPref
+	readPreference readpref.Mode
 
 	tlsConnect string
 	tlsCA      string
@@ -55,11 +55,6 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 		preferredMode = readpref.PrimaryMode
 	}
 
-	readPreference, err := readpref.New(preferredMode)
-	if err != nil {
-		readPreference = readpref.Primary()
-	}
-
 	return &connKey{
 		uri:            *u,
 		rawURI:         params[uriParam],
@@ -67,7 +62,7 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 		authMechanism:  params[authMechanismParam],
 		authSource:     params[authSourceParam],
 		replicaSet:     params[replicaSetParam],
-		readPreference: readPreference,
+		readPreference: preferredMode,
 
 		tlsConnect: tlsType,
 		tlsCA:      params[tlsCAParam],
