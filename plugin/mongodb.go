@@ -73,12 +73,12 @@ func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.Context
 		// Special logic of processing connection errors should be used if mongodb.ping is requested
 		// because it must return pingFailed if any error occurred.
 		if key == keyPing {
-			p.Debugf(err.Error())
+			p.Debugf("%s", err)
 
 			return handlers.PingFailed, nil
 		}
 
-		p.Errf(err.Error())
+		p.Errf("%s", err)
 
 		return nil, err
 	}
@@ -96,7 +96,7 @@ func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.Context
 
 	result, err := handleMetric(ctx, conn, params)
 	if err != nil {
-		p.Errf(err.Error())
+		p.Errf("%s", err)
 
 		ctxErr := ctx.Err()
 
