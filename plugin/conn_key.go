@@ -55,7 +55,7 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 		rawURI:         params[uriParam],
 		direct:         direct,
 		authMechanism:  params[authMechanismParam],
-		authSource:     params[authSourceParam],
+		authSource:     resolveAuthSource(params),
 		replicaSet:     params[replicaSetParam],
 		readPreference: readPreferenceMode(params[readPreferenceParam]),
 
@@ -64,6 +64,14 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 		tlsCert:    params[tlsCertParam],
 		tlsKey:     params[tlsKeyParam],
 	}
+}
+
+func resolveAuthSource(params map[string]string) string {
+	if params[authMechanismParam] == authMechanismX509 {
+		return externalAuthSource
+	}
+
+	return params[authSourceParam]
 }
 
 func readPreferenceMode(value string) readpref.Mode {

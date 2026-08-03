@@ -64,6 +64,60 @@ func TestReadPreferenceMode(t *testing.T) {
 	}
 }
 
+func TestResolveAuthSource(t *testing.T) {
+	t.Parallel()
+
+	const otherAuthSource = "users"
+
+	tests := []struct {
+		name   string
+		params map[string]string
+		want   string
+	}{
+		{
+			name: "X509 replaces generic default",
+			params: map[string]string{
+				authMechanismParam: authMechanismX509,
+				authSourceParam:    defaultAuthSource,
+			},
+			want: externalAuthSource,
+		},
+		{
+			name: "X509 supplies external source",
+			params: map[string]string{
+				authMechanismParam: authMechanismX509,
+			},
+			want: externalAuthSource,
+		},
+		{
+			name: "empty mechanism preserves source",
+			params: map[string]string{
+				authSourceParam: otherAuthSource,
+			},
+			want: otherAuthSource,
+		},
+		{
+			name: "SCRAM preserves source",
+			params: map[string]string{
+				authMechanismParam: authMechanismScramSHA256,
+				authSourceParam:    otherAuthSource,
+			},
+			want: otherAuthSource,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := resolveAuthSource(tt.params)
+			if got != tt.want {
+				t.Errorf("resolveAuthSource() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestNewConnKeyEquivalentParametersReuseCacheEntry(t *testing.T) {
 	t.Parallel()
 

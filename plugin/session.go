@@ -87,13 +87,8 @@ func (s *Session) validate() error {
 		}
 	}
 
-	var internalAuthMethod bool
-	if s.AuthMechanism == "SCRAM-SHA-1" || s.AuthMechanism == "SCRAM-SHA-256" {
-		internalAuthMethod = true
-	}
-
-	if !internalAuthMethod && s.AuthSource != "" {
-		return errs.New("cannot use AuthSource with external authentication mechanism")
+	if s.AuthMechanism == authMechanismX509 && s.AuthSource != "" && s.AuthSource != externalAuthSource {
+		return errs.New(`AuthSource must be "$external" when AuthMechanism is "MONGODB-X509"`)
 	}
 
 	err := s.validateURI()

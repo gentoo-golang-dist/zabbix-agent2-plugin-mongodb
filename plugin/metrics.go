@@ -49,11 +49,16 @@ const (
 	databaseParam   = "Database"
 	collectionParam = "Collection"
 
-	directParam         = "Direct"
-	authMechanismParam  = "AuthMechanism"
-	authSourceParam     = "AuthSource"
-	replicaSetParam     = "ReplicaSet"
-	readPreferenceParam = "ReadPreference"
+	directParam              = "Direct"
+	authMechanismParam       = "AuthMechanism"
+	authSourceParam          = "AuthSource"
+	replicaSetParam          = "ReplicaSet"
+	readPreferenceParam      = "ReadPreference"
+	authMechanismScramSHA1   = "SCRAM-SHA-1"
+	authMechanismScramSHA256 = "SCRAM-SHA-256"
+	authMechanismX509        = "MONGODB-X509"
+	defaultAuthSource        = "admin"
+	externalAuthSource       = "$external"
 
 	legacyPrimaryMode             = "PrimaryMode"
 	legacyPrimaryPreferredMode    = "PrimaryPreferredMode"
@@ -134,15 +139,15 @@ var (
 				WithValidator(metric.SetValidator{
 			Set: []string{
 				"",
-				"SCRAM-SHA-1",
-				"SCRAM-SHA-256",
-				"MONGODB-X509",
+				authMechanismScramSHA1,
+				authMechanismScramSHA256,
+				authMechanismX509,
 			},
 			CaseInsensitive: false,
 		})
 
 	paramAuthSource = metric.NewSessionOnlyParam(authSourceParam, "Auth mechanism.").
-			WithDefault("admin")
+			WithDefault(defaultAuthSource)
 
 	paramReplicaSet = metric.NewSessionOnlyParam(replicaSetParam, "Replica set.").
 			WithDefault("")

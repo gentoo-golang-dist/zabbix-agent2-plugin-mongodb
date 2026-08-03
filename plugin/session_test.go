@@ -246,10 +246,32 @@ func TestSession_validate(t *testing.T) {
 		{
 			name: "-externalAuthWithAuthSourceFails",
 			fields: fields{
-				AuthMechanism: "MONGODB-X509",
-				AuthSource:    "admin",
+				AuthMechanism: authMechanismX509,
+				AuthSource:    defaultAuthSource,
 			},
 			wantErr: true,
+		},
+		{
+			name: "+externalAuthWithoutAuthSourceValid",
+			fields: fields{
+				AuthMechanism: authMechanismX509,
+			},
+			wantErr: false,
+		},
+		{
+			name: "+externalAuthWithExternalAuthSourceValid",
+			fields: fields{
+				AuthMechanism: authMechanismX509,
+				AuthSource:    externalAuthSource,
+			},
+			wantErr: false,
+		},
+		{
+			name: "+emptyAuthMechanismWithAuthSourceValid",
+			fields: fields{
+				AuthSource: defaultAuthSource,
+			},
+			wantErr: false,
 		},
 		{
 			name: "+scramSHA1WithAuthSourceValid",
