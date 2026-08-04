@@ -3,15 +3,23 @@ This plugin provides a native Zabbix solution to monitor MongoDB servers and clu
 It can monitor several MongoDB instances simultaneously, remotes or locals to the Zabbix Agent.
 The plugin keeps connections in the opened state to reduce network
 congestion, latency, CPU and memory usage. It is best for use in conjunction with the official
-[MongoDB template.](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates/app/mongodb)
+[MongoDB template.](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates/db/mongodb)
 You can extend it or create your own template to cater specific needs.
 
 ## Requirements
+
 * Zabbix Agent 2 version 6.0.0 or newer
 * If building from source: Latest or second-latest stable Go version (see go.mod for exact version requirements)
 
 ## Supported versions
-* MongoDB, versions from 2.6 till 5.3
+
+* MongoDB 4.2–8.0
+
+This plugin uses the [MongoDB Go Driver v2](https://github.com/mongodb/mongo-go-driver), which requires MongoDB 4.2 or
+newer. Consequently, this plugin version no longer supports MongoDB 2.6–4.0.
+
+To monitor MongoDB 2.6–4.0, use an earlier plugin version. Earlier plugin versions support MongoDB 2.6–5.3 and can be
+used with Zabbix Agent 2 version 6.0.0 or newer.
 
 ## Plugin setup
 *Plugins.MongoDB.System.Path* variable needs to be set in Zabbix agent 2 configuration file with the path to the MongoDB
