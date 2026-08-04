@@ -22,6 +22,7 @@ import (
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
+// compatibility layer consts.
 const (
 	serverStatusApplyField                  = "apply"
 	serverStatusBufferField                 = "buffer"
@@ -64,9 +65,9 @@ func ServerStatusHandler(ctx context.Context, s Session, _ map[string]string) (a
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
 
-	addServerStatusCompatibilityFields(*serverStatus)
+	result := addServerStatusCompatibilityAliases(*serverStatus)
 
-	jsonRes, err := json.Marshal(serverStatus)
+	jsonRes, err := json.Marshal(result)
 	if err != nil {
 		return nil, zbxerr.ErrorCannotMarshalJSON.Wrap(err)
 	}
@@ -74,110 +75,136 @@ func ServerStatusHandler(ctx context.Context, s Session, _ map[string]string) (a
 	return string(jsonRes), nil
 }
 
-func addServerStatusCompatibilityFields(serverStatus bson.M) {
-	mergeMapAliases(
-		serverStatus,
-		[]string{serverStatusWiredTigerField, serverStatusConcurrentTransactionsField},
-		[]string{serverStatusQueuesField, serverStatusExecutionField},
-	)
+// addServerStatusCompatibilityAliases exposes renamed fields under both old and new paths without overwriting native
+// values.
+func addServerStatusCompatibilityAliases(serverStatus bson.M) bson.M {
+	serverStatus = addTransactionCompatibilityAliases(serverStatus)
+	serverStatus = addReplicationBufferCompatibilityAliases(serverStatus)
+	serverStatus = addWiredTigerCacheCompatibilityAliases(serverStatus)
 
-	buffer, ok := mapAtPath(
+	return serverStatus
+}
+
+func addTransactionCompatibilityAliases(serverStatus bson.M) bson.M {
+	legacyTransactionsPath := []string{serverStatusWiredTigerField, serverStatusConcurrentTransactionsField}
+	executionQueuesPath := []string{serverStatusQueuesField, serverStatusExecutionField}
+
+	return mergeDocumentAliases(
 		serverStatus,
+		legacyTransactionsPath,
+		executionQueuesPath,
+	)
+}
+
+func addReplicationBufferCompatibilityAliases(serverStatus bson.M) bson.M {
+	bufferPath := []string{
 		serverStatusMetricsField,
 		serverStatusReplField,
 		serverStatusBufferField,
-	)
-	if ok {
-		for _, bufferField := range []string{serverStatusWriteField, serverStatusApplyField} {
-			nestedBuffer, found := bsonMap(buffer[bufferField])
-			if !found {
-				nestedBuffer = bson.M{}
-			}
+	}
 
-			for _, field := range []string{
-				serverStatusCountField,
-				serverStatusMaxSizeBytesField,
-				serverStatusSizeBytesField,
-			} {
-				copyFieldAliases(buffer, field, nestedBuffer, field)
-			}
+	// Write is intentionally processed first because it is the source for legacy flat buffer metrics.
+	bufferSubdocumentFields := []string{serverStatusWriteField, serverStatusApplyField}
 
-			if !found && len(nestedBuffer) != 0 {
-				buffer[bufferField] = nestedBuffer
-			}
+	bufferMetricFields := []string{
+		serverStatusCountField,
+		serverStatusMaxSizeBytesField,
+		serverStatusSizeBytesField,
+	}
+
+	buffer, ok := findDocumentAtPath(serverStatus, bufferPath...)
+	if !ok {
+		return serverStatus
+	}
+
+	for _, bufferField := range bufferSubdocumentFields {
+		nestedBuffer, found := asMutableDocument(buffer[bufferField])
+		if !found {
+			nestedBuffer = bson.M{}
+		}
+
+		for _, field := range bufferMetricFields {
+			buffer = copyMissingField(buffer, field, nestedBuffer, field)
+			nestedBuffer = copyMissingField(nestedBuffer, field, buffer, field)
+		}
+
+		if found || len(nestedBuffer) != 0 {
+			buffer = setDocumentAtPath(buffer, nestedBuffer, bufferField)
 		}
 	}
 
-	cache, ok := mapAtPath(serverStatus, serverStatusWiredTigerField, serverStatusCacheField)
-	if ok {
-		copyFieldAliases(
-			cache,
-			serverStatusMaximumPageSizeField,
-			cache,
-			serverStatusMaximumPageSizeSeenField,
-		)
-		copyFieldAliases(
-			cache,
-			serverStatusPagesEvictedField,
-			cache,
-			serverStatusPageEvictAttemptsField,
-		)
-	}
+	return setDocumentAtPath(serverStatus, buffer, bufferPath...)
 }
 
-func mergeMapAliases(root bson.M, leftPath, rightPath []string) {
-	left, leftFound := mapAtPath(root, leftPath...)
-	right, rightFound := mapAtPath(root, rightPath...)
+func addWiredTigerCacheCompatibilityAliases(serverStatus bson.M) bson.M {
+	cachePath := []string{serverStatusWiredTigerField, serverStatusCacheField}
+
+	cache, ok := findDocumentAtPath(serverStatus, cachePath...)
+	if !ok {
+		return serverStatus
+	}
+
+	cache = copyFieldAlias(cache, serverStatusMaximumPageSizeField, serverStatusMaximumPageSizeSeenField)
+	cache = copyFieldAlias(cache, serverStatusPagesEvictedField, serverStatusPageEvictAttemptsField)
+
+	return setDocumentAtPath(serverStatus, cache, cachePath...)
+}
+
+func mergeDocumentAliases(root bson.M, leftPath, rightPath []string) bson.M {
+	left, leftFound := findDocumentAtPath(root, leftPath...)
+	right, rightFound := findDocumentAtPath(root, rightPath...)
 
 	if !leftFound && !rightFound {
-		return
+		return root
 	}
 
 	if !leftFound {
-		left = ensureMapAtPath(root, leftPath...)
+		left = bson.M{}
 	}
 
 	if !rightFound {
-		right = ensureMapAtPath(root, rightPath...)
+		right = bson.M{}
 	}
 
-	mergeMissingFields(left, right)
-	mergeMissingFields(right, left)
+	left = copyMissingFieldsRecursively(left, right)
+	right = copyMissingFieldsRecursively(right, left)
+	root = setDocumentAtPath(root, left, leftPath...)
+	root = setDocumentAtPath(root, right, rightPath...)
+
+	return root
 }
 
-func mapAtPath(root bson.M, path ...string) (bson.M, bool) {
+func findDocumentAtPath(root bson.M, path ...string) (bson.M, bool) {
 	current := root
 
 	for _, field := range path {
-		next, ok := bsonMap(current[field])
+		next, ok := asMutableDocument(current[field])
 		if !ok {
 			return nil, false
 		}
 
-		current[field] = next
 		current = next
 	}
 
 	return current, true
 }
 
-func ensureMapAtPath(root bson.M, path ...string) bson.M {
-	current := root
-
-	for _, field := range path {
-		next, ok := bsonMap(current[field])
-		if !ok {
-			next = bson.M{}
-		}
-
-		current[field] = next
-		current = next
+func setDocumentAtPath(root, value bson.M, path ...string) bson.M {
+	if len(path) == 0 {
+		return value
 	}
 
-	return current
+	child, ok := asMutableDocument(root[path[0]])
+	if !ok {
+		child = bson.M{}
+	}
+
+	root[path[0]] = setDocumentAtPath(child, value, path[1:]...)
+
+	return root
 }
 
-func bsonMap(value any) (bson.M, bool) {
+func asMutableDocument(value any) (bson.M, bool) {
 	switch object := value.(type) {
 	case bson.M:
 		return object, true
@@ -195,20 +222,24 @@ func bsonMap(value any) (bson.M, bool) {
 	}
 }
 
-func copyFieldAliases(left bson.M, leftField string, right bson.M, rightField string) {
-	leftValue, leftFound := left[leftField]
-	rightValue, rightFound := right[rightField]
+func copyFieldAlias(document bson.M, leftField, rightField string) bson.M {
+	document = copyMissingField(document, leftField, document, rightField)
 
-	if !leftFound && rightFound {
-		left[leftField] = cloneBSONValue(rightValue)
-	}
-
-	if !rightFound && leftFound {
-		right[rightField] = cloneBSONValue(leftValue)
-	}
+	return copyMissingField(document, rightField, document, leftField)
 }
 
-func mergeMissingFields(destination, source bson.M) {
+func copyMissingField(destination bson.M, destinationField string, source bson.M, sourceField string) bson.M {
+	_, destinationFound := destination[destinationField]
+
+	sourceValue, sourceFound := source[sourceField]
+	if !destinationFound && sourceFound {
+		destination[destinationField] = cloneBSONValue(sourceValue)
+	}
+
+	return destination
+}
+
+func copyMissingFieldsRecursively(destination, source bson.M) bson.M {
 	for field, sourceValue := range source {
 		destinationValue, found := destination[field]
 		if !found {
@@ -217,14 +248,16 @@ func mergeMissingFields(destination, source bson.M) {
 			continue
 		}
 
-		destinationMap, destinationOK := bsonMap(destinationValue)
-		sourceMap, sourceOK := bsonMap(sourceValue)
+		destinationMap, destinationOK := asMutableDocument(destinationValue)
+		sourceMap, sourceOK := asMutableDocument(sourceValue)
 
 		if destinationOK && sourceOK {
+			destinationMap = copyMissingFieldsRecursively(destinationMap, sourceMap)
 			destination[field] = destinationMap
-			mergeMissingFields(destinationMap, sourceMap)
 		}
 	}
+
+	return destination
 }
 
 func cloneBSONValue(value any) any {

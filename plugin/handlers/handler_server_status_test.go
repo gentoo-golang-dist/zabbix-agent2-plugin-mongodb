@@ -46,7 +46,7 @@ func Test_serverStatusHandler(t *testing.T) {
 		t.Fatalf("cloneBSONValue() returned %T, want bson.M", wantValue)
 	}
 
-	addServerStatusCompatibilityFields(want)
+	want = addServerStatusCompatibilityAliases(want)
 
 	wantJSON, err := json.Marshal(want)
 	if err != nil {
@@ -97,7 +97,7 @@ func Test_serverStatusHandler(t *testing.T) {
 	}
 }
 
-func Test_addServerStatusCompatibilityFields(t *testing.T) {
+func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 	t.Parallel()
 
 	const (
@@ -253,11 +253,11 @@ func Test_addServerStatusCompatibilityFields(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			addServerStatusCompatibilityFields(tt.input)
+			got := addServerStatusCompatibilityAliases(tt.input)
 
-			diff := cmp.Diff(tt.want, tt.input)
+			diff := cmp.Diff(tt.want, got)
 			if diff != "" {
-				t.Errorf("addServerStatusCompatibilityFields() mismatch (-want +got):\n%s", diff)
+				t.Errorf("addServerStatusCompatibilityAliases() mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
