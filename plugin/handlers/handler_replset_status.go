@@ -41,17 +41,14 @@ type Member struct {
 	ptr    bson.M
 }
 
-func parseMembers(raw bson.A) ([]Member, error) {
-	var (
-		members      []Member
-		primaryNode  Member
-		primaryFound bool
-	)
+func parseMembers(raw bson.A) ([]Member, int, error) {
+	members := make([]Member, 0, len(raw))
+	primaryIndex := -1
 
 	for index, m := range raw {
 		memberDocument, ok := m.(bson.M)
 		if !ok {
-			return nil, errs.New(fmt.Sprintf(
+			return nil, -1, errs.New(fmt.Sprintf(
 				"replica set member at index %d has type %T, expected bson.M",
 				index,
 				m,
@@ -60,26 +57,24 @@ func parseMembers(raw bson.A) ([]Member, error) {
 
 		member, err := parseMember(memberDocument)
 		if err != nil {
-			return nil, errs.New(fmt.Sprintf(
+			return nil, -1, errs.New(fmt.Sprintf(
 				"failed to parse replica set member at index %d: %s",
 				index,
 				err,
 			))
 		}
 
+		members = append(members, member)
 		if member.state == statePrimary {
-			primaryNode = member
-			primaryFound = true
-		} else {
-			members = append(members, member)
+			primaryIndex = len(members) - 1
 		}
 	}
 
-	if !primaryFound {
-		return nil, errs.New("primary member was not found in the replica set status")
+	if len(members) == 0 {
+		return nil, -1, errs.New("replica set status contains no members")
 	}
 
-	return append([]Member{primaryNode}, members...), nil
+	return members, primaryIndex, nil
 }
 
 func parseMember(raw bson.M) (Member, error) {
@@ -135,27 +130,40 @@ func parseMember(raw bson.M) (Member, error) {
 }
 
 func injectExtendedMembersStats(raw bson.A) error {
-	members, err := parseMembers(raw)
+	members, primaryIndex, err := parseMembers(raw)
 	if err != nil {
 		return err
 	}
 
 	unhealthyNodes := []string{}
-	unhealthyCount := 0
-	primary := members[0]
 
 	for _, node := range members {
-		node.ptr["lag"] = primary.optime - node.optime
+		if primaryIndex >= 0 {
+			node.ptr["lag"] = members[primaryIndex].optime - node.optime
+		}
 
 		if node.state == stateSecondary && node.health != nodeHealthy {
 			unhealthyNodes = append(unhealthyNodes, node.name)
-			unhealthyCount++
 		}
 	}
 
-	primary.ptr["unhealthyNodes"] = unhealthyNodes
-	primary.ptr["unhealthyCount"] = unhealthyCount
-	primary.ptr["totalNodes"] = len(members) - 1
+	statsIndex := primaryIndex
+	if statsIndex < 0 {
+		statsIndex = 0
+
+		for index, member := range members {
+			self, ok := member.ptr["self"].(bool)
+			if ok && self {
+				statsIndex = index
+
+				break
+			}
+		}
+	}
+
+	members[statsIndex].ptr["unhealthyNodes"] = unhealthyNodes
+	members[statsIndex].ptr["unhealthyCount"] = len(unhealthyNodes)
+	members[statsIndex].ptr["totalNodes"] = len(members) - 1
 
 	return nil
 }

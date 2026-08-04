@@ -21,6 +21,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
+const localMemberName = "mongodb:27017"
+
 func TestInjectExtendedMembersStatsBSONDocuments(t *testing.T) {
 	t.Parallel()
 
@@ -34,7 +36,7 @@ func TestInjectExtendedMembersStatsBSONDocuments(t *testing.T) {
 
 	members := bson.A{
 		bson.M{
-			memberNameKey: "mongodb:27017",
+			memberNameKey: localMemberName,
 			healthKey:     float64(1),
 			stateKey:      int32(1),
 			optimeKey: bson.M{
@@ -52,7 +54,7 @@ func TestInjectExtendedMembersStatsBSONDocuments(t *testing.T) {
 	}
 	want := bson.A{
 		bson.M{
-			memberNameKey:    "mongodb:27017",
+			memberNameKey:    localMemberName,
 			healthKey:        float64(1),
 			stateKey:         int32(1),
 			optimeKey:        bson.M{"ts": bson.Timestamp{T: 100}},
@@ -67,6 +69,66 @@ func TestInjectExtendedMembersStatsBSONDocuments(t *testing.T) {
 			stateKey:      int32(2),
 			optimeKey:     bson.M{"ts": bson.Timestamp{T: 90}},
 			"lag":         10,
+		},
+	}
+
+	err := injectExtendedMembersStats(members)
+	if err != nil {
+		t.Fatalf("injectExtendedMembersStats() error = %v", err)
+	}
+
+	diff := cmp.Diff(want, members)
+	if diff != "" {
+		t.Errorf("injectExtendedMembersStats() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestInjectExtendedMembersStatsWithoutPrimary(t *testing.T) {
+	t.Parallel()
+
+	const (
+		healthKey     = "health"
+		memberNameKey = "name"
+		optimeKey     = "optime"
+		secondaryName = "mongodb-secondary:27017"
+		stateKey      = "state"
+	)
+
+	members := bson.A{
+		bson.M{
+			memberNameKey: localMemberName,
+			healthKey:     float64(1),
+			stateKey:      int32(stateSecondary),
+			"self":        true,
+			optimeKey: bson.M{
+				"ts": bson.Timestamp{T: 100},
+			},
+		},
+		bson.M{
+			memberNameKey: secondaryName,
+			healthKey:     float64(0),
+			stateKey:      int32(stateSecondary),
+			optimeKey: bson.M{
+				"ts": bson.Timestamp{T: 90},
+			},
+		},
+	}
+	want := bson.A{
+		bson.M{
+			memberNameKey:    localMemberName,
+			healthKey:        float64(1),
+			stateKey:         int32(stateSecondary),
+			"self":           true,
+			optimeKey:        bson.M{"ts": bson.Timestamp{T: 100}},
+			"unhealthyNodes": []string{secondaryName},
+			"unhealthyCount": 1,
+			"totalNodes":     1,
+		},
+		bson.M{
+			memberNameKey: secondaryName,
+			healthKey:     float64(0),
+			stateKey:      int32(stateSecondary),
+			optimeKey:     bson.M{"ts": bson.Timestamp{T: 90}},
 		},
 	}
 
