@@ -29,6 +29,13 @@ const (
 	mockTimestamp = 3000
 )
 
+var (
+	_ Session    = (*MockConn)(nil)
+	_ Database   = (*MockMongoDatabase)(nil)
+	_ Collection = (*MockMongoCollection)(nil)
+	_ Query      = (*MockMongoQuery)(nil)
+)
+
 type MockConn struct {
 	dbs map[string]*MockMongoDatabase
 }

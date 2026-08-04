@@ -32,6 +32,13 @@ const (
 	verifyFull = "verify_full"
 )
 
+var (
+	_ handlers.Session    = (*MongoConn)(nil)
+	_ handlers.Database   = (*MongoDatabase)(nil)
+	_ handlers.Collection = (*MongoCollection)(nil)
+	_ handlers.Query      = (*MongoQuery)(nil)
+)
+
 type MongoConn struct {
 	addr           string
 	timeout        time.Duration
@@ -116,8 +123,6 @@ func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
 	//nolint:wrapcheck
 	return d.Database.RunCommand(ctx, cmd).Decode(result)
 }
-
-// Collection is an interface to access to the collection struct.
 
 // Find shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
 func (c *MongoCollection) Find( //nolint:ireturn
