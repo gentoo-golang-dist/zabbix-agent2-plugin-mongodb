@@ -39,11 +39,13 @@ type Session struct {
 	TLSCAFile   string `conf:"name=TLSCAFile,optional"`
 	TLSCertFile string `conf:"name=TLSCertFile,optional"`
 	TLSKeyFile  string `conf:"name=TLSKeyFile,optional"`
+
+	ConnectionTimeout string `conf:"name=ConnectionTimeout,optional"`
 }
 
 // fuseWithSession creates a new session by merging current session with default session.
 // Current session values are set from default if session value is empty.
-// Panics if Session struct contains non-string fields.
+// Panics if Session struct contains non string and non int fields.
 func (s *Session) fuseWithSession(defaultSession *Session) *Session {
 	fused := *s
 
@@ -59,17 +61,21 @@ func (s *Session) fuseWithSession(defaultSession *Session) *Session {
 			continue
 		}
 
-		// sessions only support string fields by design.
-		if fusedField.Kind() != reflect.String {
+		switch fusedField.Kind() {
+		case reflect.String:
+			if fusedField.String() == "" {
+				fusedField.SetString(defaultField.String())
+			}
+		case reflect.Int:
+			if fusedField.Int() == 0 {
+				fusedField.SetInt(defaultField.Int())
+			}
+		default:
 			panic(errs.Errorf(
-				"Session.fuseWithSession: field %s has unsupported type %s (only string fields supported)",
+				"Session.fuseWithSession: field %s has unsupported type %s (only string and int fields supported)",
 				fieldType.Name,
 				fusedField.Kind(),
 			))
-		}
-
-		if fusedField.String() == "" {
-			fusedField.SetString(defaultField.String())
 		}
 	}
 

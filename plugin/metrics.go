@@ -59,6 +59,8 @@ const (
 	tlsCAParam      = "TLSCAFile"
 	tlsCertParam    = "TLSCertFile"
 	tlsKeyParam     = "TLSKeyFile"
+
+	connTimeoutParam = "ConnectionTimeout"
 )
 
 //nolint:gochecknoglobals // these variables are used as constants.
@@ -161,6 +163,8 @@ var (
 
 	paramTLSKeyFile = metric.NewSessionOnlyParam(tlsKeyParam, "TLS key file path.").
 			WithDefault("")
+
+	paramConnTimeout = metric.NewSessionOnlyParam(connTimeoutParam, "Connection timeout.")
 )
 
 //nolint:gochecknoglobals // these variables are used as constants.
@@ -187,6 +191,7 @@ var (
 		paramTLSCaFile,
 		paramTLSCertFile,
 		paramTLSKeyFile,
+		paramConnTimeout,
 	}
 
 	commonParams          = buildParams()
