@@ -20,6 +20,12 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
+const (
+	testPassword   = "pass123"
+	testReplicaSet = "rs0"
+	directDisabled = "false"
+)
+
 func TestSession_fuseWithSession(t *testing.T) {
 	t.Parallel()
 
@@ -54,15 +60,15 @@ func TestSession_fuseWithSession(t *testing.T) {
 			fields: fields{},
 			args: args{
 				defaultSession: &Session{
-					URI:               "mongodb://localhost:27017",
-					User:              "admin",
-					Password:          "pass123",
-					Direct:            "false",
-					AuthMechanism:     "SCRAM-SHA-256",
-					AuthSource:        "admin",
-					ReplicaSet:        "rs0",
-					ReadPreference:    "PrimaryMode",
-					TLSConnect:        "required",
+					URI:               rawURI,
+					User:              defaultAuthSource,
+					Password:          testPassword,
+					Direct:            directDisabled,
+					AuthMechanism:     authMechanismScramSHA256,
+					AuthSource:        defaultAuthSource,
+					ReplicaSet:        testReplicaSet,
+					ReadPreference:    legacyPrimaryMode,
+					TLSConnect:        require,
 					TLSCAFile:         "/path/to/ca",
 					TLSCertFile:       "/path/to/cert",
 					TLSKeyFile:        "/path/to/key",
@@ -70,15 +76,15 @@ func TestSession_fuseWithSession(t *testing.T) {
 				},
 			},
 			want: &Session{
-				URI:               "mongodb://localhost:27017",
-				User:              "admin",
-				Password:          "pass123",
-				Direct:            "false",
-				AuthMechanism:     "SCRAM-SHA-256",
-				AuthSource:        "admin",
-				ReplicaSet:        "rs0",
-				ReadPreference:    "PrimaryMode",
-				TLSConnect:        "required",
+				URI:               rawURI,
+				User:              defaultAuthSource,
+				Password:          testPassword,
+				Direct:            directDisabled,
+				AuthMechanism:     authMechanismScramSHA256,
+				AuthSource:        defaultAuthSource,
+				ReplicaSet:        testReplicaSet,
+				ReadPreference:    legacyPrimaryMode,
+				TLSConnect:        require,
 				TLSCAFile:         "/path/to/ca",
 				TLSCertFile:       "/path/to/cert",
 				TLSKeyFile:        "/path/to/key",
@@ -95,14 +101,14 @@ func TestSession_fuseWithSession(t *testing.T) {
 			},
 			args: args{
 				defaultSession: &Session{
-					URI:               "mongodb://localhost:27017",
-					User:              "admin",
-					Password:          "pass123",
-					Direct:            "false",
-					AuthMechanism:     "SCRAM-SHA-256",
-					AuthSource:        "admin",
-					ReplicaSet:        "rs0",
-					ReadPreference:    "PrimaryMode",
+					URI:               rawURI,
+					User:              defaultAuthSource,
+					Password:          testPassword,
+					Direct:            directDisabled,
+					AuthMechanism:     authMechanismScramSHA256,
+					AuthSource:        defaultAuthSource,
+					ReplicaSet:        testReplicaSet,
+					ReadPreference:    legacyPrimaryMode,
 					ConnectionTimeout: "23",
 				},
 			},
@@ -110,11 +116,11 @@ func TestSession_fuseWithSession(t *testing.T) {
 				URI:               "mongodb://custom:27017",
 				User:              "customuser",
 				Password:          "custompass",
-				Direct:            "false",
-				AuthMechanism:     "SCRAM-SHA-256",
-				AuthSource:        "admin",
-				ReplicaSet:        "rs0",
-				ReadPreference:    "PrimaryMode",
+				Direct:            directDisabled,
+				AuthMechanism:     authMechanismScramSHA256,
+				AuthSource:        defaultAuthSource,
+				ReplicaSet:        testReplicaSet,
+				ReadPreference:    legacyPrimaryMode,
 				ConnectionTimeout: "67",
 			},
 		},
@@ -126,19 +132,19 @@ func TestSession_fuseWithSession(t *testing.T) {
 			},
 			args: args{
 				defaultSession: &Session{
-					URI:           "mongodb://localhost:27017",
-					User:          "admin",
-					Password:      "pass123",
-					Direct:        "false",
+					URI:           rawURI,
+					User:          defaultAuthSource,
+					Password:      testPassword,
+					Direct:        directDisabled,
 					AuthMechanism: "SCRAM-SHA-1",
-					TLSConnect:    "required",
+					TLSConnect:    require,
 					TLSCAFile:     "/default/ca",
 				},
 			},
 			want: &Session{
-				URI:           "mongodb://localhost:27017",
-				User:          "admin",
-				Password:      "pass123",
+				URI:           rawURI,
+				User:          defaultAuthSource,
+				Password:      testPassword,
 				Direct:        "true",
 				AuthMechanism: "SCRAM-SHA-1",
 				TLSConnect:    "verify_full",
@@ -156,14 +162,14 @@ func TestSession_fuseWithSession(t *testing.T) {
 		{
 			name: "+defaultSessionEmptyFieldsTreatedAsEmpty",
 			fields: fields{
-				URI:  "mongodb://localhost:27017",
+				URI:  rawURI,
 				User: "user",
 			},
 			args: args{
 				defaultSession: &Session{},
 			},
 			want: &Session{
-				URI:  "mongodb://localhost:27017",
+				URI:  rawURI,
 				User: "user",
 			},
 		},
@@ -225,12 +231,12 @@ func TestSession_validate(t *testing.T) {
 		{
 			name: "+validSessionWithDirectConnection",
 			fields: fields{
-				URI:           "mongodb://localhost:27017",
+				URI:           rawURI,
 				Direct:        "true",
-				User:          "admin",
+				User:          defaultAuthSource,
 				Password:      "pass",
-				AuthMechanism: "SCRAM-SHA-256",
-				AuthSource:    "admin",
+				AuthMechanism: authMechanismScramSHA256,
+				AuthSource:    defaultAuthSource,
 			},
 			wantErr: false,
 		},
@@ -238,7 +244,7 @@ func TestSession_validate(t *testing.T) {
 			name: "-directConnectionWithReplicaSetFails",
 			fields: fields{
 				Direct:     "true",
-				ReplicaSet: "rs0",
+				ReplicaSet: testReplicaSet,
 			},
 			wantErr: true,
 		},
@@ -246,7 +252,7 @@ func TestSession_validate(t *testing.T) {
 			name: "-directConnectionWithReadPreferenceFails",
 			fields: fields{
 				Direct:         "true",
-				ReadPreference: "PrimaryMode",
+				ReadPreference: legacyPrimaryMode,
 			},
 			wantErr: true,
 		},
@@ -284,15 +290,15 @@ func TestSession_validate(t *testing.T) {
 			name: "+scramSHA1WithAuthSourceValid",
 			fields: fields{
 				AuthMechanism: "SCRAM-SHA-1",
-				AuthSource:    "admin",
+				AuthSource:    defaultAuthSource,
 			},
 			wantErr: false,
 		},
 		{
 			name: "+scramSHA256WithAuthSourceValid",
 			fields: fields{
-				AuthMechanism: "SCRAM-SHA-256",
-				AuthSource:    "admin",
+				AuthMechanism: authMechanismScramSHA256,
+				AuthSource:    defaultAuthSource,
 			},
 			wantErr: false,
 		},
@@ -306,15 +312,15 @@ func TestSession_validate(t *testing.T) {
 		{
 			name: "+validMinimalSession",
 			fields: fields{
-				URI: "mongodb://localhost:27017",
+				URI: rawURI,
 			},
 			wantErr: false,
 		},
 		{
 			name: "+replicaSetAndReadPreferenceWithoutDirect",
 			fields: fields{
-				URI:            "mongodb://localhost:27017",
-				ReplicaSet:     "rs0",
+				URI:            rawURI,
+				ReplicaSet:     testReplicaSet,
 				ReadPreference: "SecondaryMode",
 			},
 			wantErr: false,
@@ -373,7 +379,7 @@ func TestSession_validateURI(t *testing.T) {
 		{
 			name: "+validMongodbScheme",
 			fields: fields{
-				URI: "mongodb://localhost:27017",
+				URI: rawURI,
 			},
 			wantErr: false,
 		},
@@ -387,8 +393,8 @@ func TestSession_validateURI(t *testing.T) {
 		{
 			name: "+validURIWithCredentials",
 			fields: fields{
-				URI:      "mongodb://localhost:27017",
-				User:     "admin",
+				URI:      rawURI,
+				User:     defaultAuthSource,
 				Password: "password",
 			},
 			wantErr: false,

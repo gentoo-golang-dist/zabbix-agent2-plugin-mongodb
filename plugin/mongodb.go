@@ -28,10 +28,8 @@ import (
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
-const (
-	Name       = "MongoDB"
-	hkInterval = 10
-)
+// Name is the plugin name.
+const Name = "MongoDB"
 
 var Impl Plugin
 

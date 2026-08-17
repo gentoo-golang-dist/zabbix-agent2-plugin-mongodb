@@ -22,6 +22,8 @@ import (
 	"golang.zabbix.com/sdk/uri"
 )
 
+const rawURI = "mongodb://localhost:27017"
+
 func TestReadPreferenceMode(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +122,6 @@ func TestResolveAuthSource(t *testing.T) {
 
 func TestNewConnKeyEquivalentParametersReuseCacheEntry(t *testing.T) {
 	t.Parallel()
-
-	const rawURI = "mongodb://localhost:27017"
 
 	u, err := uri.New(rawURI, handlers.UriDefaults)
 	if err != nil {
