@@ -56,3 +56,5 @@ golang.zabbix.com/sdk v1.2.2-0.20260513085022-938c71b381f1 h1:MdHLdPLLTbbUiCPNtE
 golang.zabbix.com/sdk v1.2.2-0.20260513085022-938c71b381f1/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
 golang.zabbix.com/sdk v1.2.2-0.20260803133910-8b240526c131 h1:keeMgNJ45WJd+m2dOIZpbrxrHu4rqPmIbRGqC27MoY4=
 golang.zabbix.com/sdk v1.2.2-0.20260803133910-8b240526c131/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
+golang.zabbix.com/sdk v1.2.2-0.20260817070329-d240342a5fa5 h1:6HdUqDNn8KtTTAR8QAlchNpx/vRbdNknfnFYrRD+mgY=
+golang.zabbix.com/sdk v1.2.2-0.20260817070329-d240342a5fa5/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=

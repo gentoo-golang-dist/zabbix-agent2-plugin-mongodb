@@ -26,6 +26,13 @@ Changes for 8.0.0alpha1
 7.4.4 was released as 8.0.0alpha1 without any changes
 
 --------------------------------------------------------------------------------
+Changes for 7.4.14rc1
+
+New features:
+
+Bug fixes:
+
+--------------------------------------------------------------------------------
 Changes for 7.4.13
 
 7.4.13rc1 was released as 7.4.13 without any changes
@@ -402,6 +409,13 @@ Changes for 7.2.0alpha1
 
 New features:
 [ZBXNEXT-9281] added configurable item timeout support (dgoloscapov)
+
+--------------------------------------------------------------------------------
+Changes for 7.0.30rc1
+
+New features:
+
+Bug fixes:
 
 --------------------------------------------------------------------------------
 Changes for 7.0.29
@@ -1075,6 +1089,13 @@ Changes for 6.4.0beta6
 
 [ZBXNEXT-826] switched to Zabbix versioning (yurii)
 [ZBXNEXT-6942] added TLS support (esneiders)
+
+--------------------------------------------------------------------------------
+Changes for 6.0.49rc1
+
+New features:
+
+Bug fixes:
 
 --------------------------------------------------------------------------------
 Changes for 6.0.48

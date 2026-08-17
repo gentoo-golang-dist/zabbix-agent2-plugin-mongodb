@@ -75,7 +75,9 @@ To configure plugins, use Zabbix agent configuration file.
 
 **Plugins.MongoDB.Timeout** — the amount of time to wait for a server to respond when connecting for the first time and on follow up
 operations in the session.  
-Global item-type timeout (or individual item timeout) will override this value if it is greater.
+
+> The value is now *deprecated*, and used only for requests coming from Zabbix servers older than 7.0 version.
+
 *Default value:* equals the global Timeout configuration parameter defined in Zabbix agent 2 configuration file.
 *Limits:* 1-30
 
@@ -124,6 +126,9 @@ top-level CA(s) certificates for MongoDB.
 
 **Plugins.MongoDB.Sessions.*.TLSKeyFile** — full pathname of a file containing the MongoDB client private key.
 *Default value:* empty
+
+**Plugins.MongoDB.Sessions.*.ConnectionTimeout** — Specifies the connection timeout for session.
+*Default value:* equals the global Timeout configuration parameter defined in Zabbix agent 2
 
 ### Parameter Application Sequence
 
@@ -222,12 +227,14 @@ you should add the following options to the plugin configuration file:
     Plugins.MongoDB.Sessions.Prod.TLSCAFile=/path/to/ca_file
     Plugins.MongoDB.Sessions.Prod.TLSCertFile=/path/to/cert_file
     Plugins.MongoDB.Sessions.Prod.TLSKeyFile=/path/to/key_file
+    Plugins.MongoDB.Sessions.Prod.ConnectionTimeout=10
 
     Plugins.MongoDB.Sessions.Test.Uri=mongodb://mongodb.local:27017
     Plugins.MongoDB.Sessions.Test.User=<UserForTest>
     Plugins.MongoDB.Sessions.Test.Password=<PasswordForTestEnvironment>
     Plugins.MongoDB.Sessions.Test.AuthMechanism=SCRAM-SHA-256
     Plugins.MongoDB.Sessions.Test.AuthSource=admin
+    Plugins.MongoDB.Sessions.Test.ConnectionTimeout=30
 
 
 Then, you will be able to use these names as the first parameter (ConnString) in keys instead of URIs.
