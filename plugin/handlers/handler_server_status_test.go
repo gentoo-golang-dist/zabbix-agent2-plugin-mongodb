@@ -151,9 +151,6 @@ func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 				},
 				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
 					serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
-					serverStatusApplyField: bson.M{
-						serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
-					},
 					serverStatusWriteField: bson.M{
 						serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
 					},
@@ -193,9 +190,7 @@ func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 					},
 				},
 				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
-					serverStatusApplyField: bson.M{
-						serverStatusCountField: 23, serverStatusMaxSizeBytesField: 25, serverStatusSizeBytesField: 26,
-					},
+					serverStatusApplyField: bson.M{serverStatusCountField: 23},
 					serverStatusCountField: 24, serverStatusMaxSizeBytesField: 25, serverStatusSizeBytesField: 26,
 					serverStatusWriteField: bson.M{
 						serverStatusCountField: 24, serverStatusMaxSizeBytesField: 25, serverStatusSizeBytesField: 26,
@@ -242,7 +237,6 @@ func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 				}},
 				serverStatusMetricsField: bson.M{serverStatusReplField: bson.M{serverStatusBufferField: bson.M{
 					serverStatusCountField: 34,
-					serverStatusApplyField: bson.M{serverStatusCountField: 34},
 					serverStatusWriteField: bson.M{serverStatusCountField: 35},
 				}}},
 			},
@@ -258,6 +252,112 @@ func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 			diff := cmp.Diff(tt.want, got)
 			if diff != "" {
 				t.Errorf("addServerStatusCompatibilityAliases() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func Test_addReplicationBufferCompatibilityAliases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		inputBuffer bson.M
+		wantBuffer  bson.M
+	}{
+		{
+			name: "both current buffers are preserved",
+			inputBuffer: bson.M{
+				serverStatusApplyField: bson.M{
+					serverStatusCountField: 23, serverStatusMaxSizeBytesField: 2048, serverStatusSizeBytesField: 111,
+				},
+				serverStatusWriteField: bson.M{
+					serverStatusCountField: 24, serverStatusMaxSizeBytesField: 1024, serverStatusSizeBytesField: 222,
+				},
+			},
+			wantBuffer: bson.M{
+				serverStatusCountField: 24, serverStatusMaxSizeBytesField: 1024, serverStatusSizeBytesField: 222,
+				serverStatusApplyField: bson.M{
+					serverStatusCountField: 23, serverStatusMaxSizeBytesField: 2048, serverStatusSizeBytesField: 111,
+				},
+				serverStatusWriteField: bson.M{
+					serverStatusCountField: 24, serverStatusMaxSizeBytesField: 1024, serverStatusSizeBytesField: 222,
+				},
+			},
+		},
+		{
+			name: "legacy flat buffer populates only write buffer",
+			inputBuffer: bson.M{
+				serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
+			},
+			wantBuffer: bson.M{
+				serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
+				serverStatusWriteField: bson.M{
+					serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
+				},
+			},
+		},
+		{
+			name: "partial apply buffer keeps its own fields only",
+			inputBuffer: bson.M{
+				serverStatusApplyField: bson.M{serverStatusCountField: 23},
+				serverStatusWriteField: bson.M{
+					serverStatusCountField: 24, serverStatusMaxSizeBytesField: 1024, serverStatusSizeBytesField: 222,
+				},
+			},
+			wantBuffer: bson.M{
+				serverStatusCountField: 24, serverStatusMaxSizeBytesField: 1024, serverStatusSizeBytesField: 222,
+				serverStatusApplyField: bson.M{serverStatusCountField: 23},
+				serverStatusWriteField: bson.M{
+					serverStatusCountField: 24, serverStatusMaxSizeBytesField: 1024, serverStatusSizeBytesField: 222,
+				},
+			},
+		},
+		{
+			name: "partial write buffer populates only reported legacy fields",
+			inputBuffer: bson.M{
+				serverStatusApplyField: bson.M{
+					serverStatusCountField: 23, serverStatusMaxSizeBytesField: 2048, serverStatusSizeBytesField: 111,
+				},
+				serverStatusWriteField: bson.M{serverStatusCountField: 24},
+			},
+			wantBuffer: bson.M{
+				serverStatusCountField: 24,
+				serverStatusApplyField: bson.M{
+					serverStatusCountField: 23, serverStatusMaxSizeBytesField: 2048, serverStatusSizeBytesField: 111,
+				},
+				serverStatusWriteField: bson.M{serverStatusCountField: 24},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			serverStatus := bson.M{
+				serverStatusMetricsField: bson.M{
+					serverStatusReplField: bson.M{
+						serverStatusBufferField: tt.inputBuffer,
+					},
+				},
+			}
+
+			gotServerStatus := addReplicationBufferCompatibilityAliases(serverStatus)
+
+			gotBuffer, ok := findDocumentAtPath(
+				gotServerStatus,
+				serverStatusMetricsField,
+				serverStatusReplField,
+				serverStatusBufferField,
+			)
+			if !ok {
+				t.Fatal("addReplicationBufferCompatibilityAliases() removed the replication buffer")
+			}
+
+			diff := cmp.Diff(tt.wantBuffer, gotBuffer)
+			if diff != "" {
+				t.Errorf("addReplicationBufferCompatibilityAliases() mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

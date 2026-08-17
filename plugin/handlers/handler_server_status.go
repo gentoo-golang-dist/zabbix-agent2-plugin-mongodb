@@ -89,6 +89,9 @@ func addTransactionCompatibilityAliases(serverStatus bson.M) bson.M {
 	legacyTransactionsPath := []string{serverStatusWiredTigerField, serverStatusConcurrentTransactionsField}
 	executionQueuesPath := []string{serverStatusQueuesField, serverStatusExecutionField}
 
+	// Missing fields are copied recursively in both directions without overwriting existing values:
+	//
+	//	wiredTiger.concurrentTransactions.<field> <-> queues.execution.<field>
 	return mergeDocumentAliases(
 		serverStatus,
 		legacyTransactionsPath,
@@ -103,9 +106,6 @@ func addReplicationBufferCompatibilityAliases(serverStatus bson.M) bson.M {
 		serverStatusBufferField,
 	}
 
-	// Write is intentionally processed first because it is the source for legacy flat buffer metrics.
-	bufferSubdocumentFields := []string{serverStatusWriteField, serverStatusApplyField}
-
 	bufferMetricFields := []string{
 		serverStatusCountField,
 		serverStatusMaxSizeBytesField,
@@ -117,20 +117,24 @@ func addReplicationBufferCompatibilityAliases(serverStatus bson.M) bson.M {
 		return serverStatus
 	}
 
-	for _, bufferField := range bufferSubdocumentFields {
-		nestedBuffer, found := asMutableDocument(buffer[bufferField])
-		if !found {
-			nestedBuffer = bson.M{}
-		}
+	// The legacy flat metrics describe the write buffer. Missing fields are copied in both directions without
+	// overwriting existing values:
+	//
+	//	buffer.<field> <-> buffer.write.<field>
+	//
+	// The apply buffer is a separate stage and remains unchanged.
+	writeBuffer, found := asMutableDocument(buffer[serverStatusWriteField])
+	if !found {
+		writeBuffer = bson.M{}
+	}
 
-		for _, field := range bufferMetricFields {
-			buffer = copyMissingField(buffer, field, nestedBuffer, field)
-			nestedBuffer = copyMissingField(nestedBuffer, field, buffer, field)
-		}
+	for _, field := range bufferMetricFields {
+		buffer = copyMissingField(buffer, field, writeBuffer, field)
+		writeBuffer = copyMissingField(writeBuffer, field, buffer, field)
+	}
 
-		if found || len(nestedBuffer) != 0 {
-			buffer = setDocumentAtPath(buffer, nestedBuffer, bufferField)
-		}
+	if found || len(writeBuffer) != 0 {
+		buffer = setDocumentAtPath(buffer, writeBuffer, serverStatusWriteField)
 	}
 
 	return setDocumentAtPath(serverStatus, buffer, bufferPath...)
@@ -144,6 +148,10 @@ func addWiredTigerCacheCompatibilityAliases(serverStatus bson.M) bson.M {
 		return serverStatus
 	}
 
+	// Each renamed cache field is copied in both directions only when the destination is missing:
+	//
+	//	maximum page size at eviction <-> maximum page size seen at eviction
+	//	pages evicted by application threads <-> page evict attempts by application threads
 	cache = copyFieldAlias(cache, serverStatusMaximumPageSizeField, serverStatusMaximumPageSizeSeenField)
 	cache = copyFieldAlias(cache, serverStatusPagesEvictedField, serverStatusPageEvictAttemptsField)
 
@@ -166,6 +174,8 @@ func mergeDocumentAliases(root bson.M, leftPath, rightPath []string) bson.M {
 		right = bson.M{}
 	}
 
+	// Recursively copy missing right fields to the left, then missing left fields to the right. Values that were
+	// originally present take precedence and are not overwritten.
 	left = copyMissingFieldsRecursively(left, right)
 	right = copyMissingFieldsRecursively(right, left)
 	root = setDocumentAtPath(root, left, leftPath...)
@@ -223,6 +233,11 @@ func asMutableDocument(value any) (bson.M, bool) {
 }
 
 func copyFieldAlias(document bson.M, leftField, rightField string) bson.M {
+	// Copy the fields in both directions when the destination is missing:
+	//
+	//	document.<leftField> <-> document.<rightField>
+	//
+	// Existing values take precedence.
 	document = copyMissingField(document, leftField, document, rightField)
 
 	return copyMissingField(document, rightField, document, leftField)
