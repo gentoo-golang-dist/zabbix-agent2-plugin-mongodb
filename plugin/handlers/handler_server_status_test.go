@@ -87,7 +87,7 @@ func Test_serverStatusHandler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := ServerStatusHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("serverStatusHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("serverStatusHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

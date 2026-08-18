@@ -73,7 +73,7 @@ func Test_connPoolStatsHandler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := ConnPoolStatsHandler(context.Background(), tt.args.s, tt.args.params)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("connPoolStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("connPoolStatsHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

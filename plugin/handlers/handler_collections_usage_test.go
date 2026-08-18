@@ -73,7 +73,7 @@ func Test_collectionsUsageHandler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := CollectionsUsageHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("collectionsUsageHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("collectionsUsageHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

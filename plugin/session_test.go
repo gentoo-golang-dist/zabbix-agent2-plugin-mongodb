@@ -349,7 +349,7 @@ func TestSession_validate(t *testing.T) {
 			err := s.validate()
 
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("Session.validate() error = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf("Session.validate() error = %v, wantErr %t", err, tt.wantErr)
 			}
 		})
 	}
@@ -435,7 +435,7 @@ func TestSession_validateURI(t *testing.T) {
 			err := s.validateURI()
 
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("Session.validateURI() error = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf("Session.validateURI() error = %v, wantErr %t", err, tt.wantErr)
 			}
 		})
 	}

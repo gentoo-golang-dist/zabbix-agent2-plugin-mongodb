@@ -86,7 +86,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 			got, err := CollectionStatsHandler(context.Background(), tt.args.s, tt.args.params)
 
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("collectionStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("collectionStatsHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

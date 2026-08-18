@@ -81,7 +81,7 @@ func Test_collectionsDiscoveryHandler(t *testing.T) {
 
 			got, err := CollectionsDiscoveryHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("collectionsDiscoveryHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("collectionsDiscoveryHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

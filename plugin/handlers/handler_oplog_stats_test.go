@@ -141,7 +141,7 @@ func Test_oplogStatsHandler(t *testing.T) {
 			got, err := OplogStatsHandler(context.Background(), mockSess, nil)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf(
-					"oplogStatsHandler() error = %v, wantErr %v",
+					"oplogStatsHandler() error = %v, wantErr %t",
 					err, tt.wantErr,
 				)
 			}

@@ -60,7 +60,7 @@ func TestReadPreferenceMode(t *testing.T) {
 
 			got := readPreferenceMode(tt.value)
 			if got != tt.want {
-				t.Errorf("readPreferenceMode(%q) = %v, want %v", tt.value, got, tt.want)
+				t.Errorf("readPreferenceMode(%q) = %s, want %s", tt.value, got, tt.want)
 			}
 		})
 	}
@@ -125,7 +125,7 @@ func TestNewConnKeyEquivalentParametersReuseCacheEntry(t *testing.T) {
 
 	u, err := uri.New(rawURI, handlers.UriDefaults)
 	if err != nil {
-		t.Fatalf("failed to create test URI: %v", err)
+		t.Fatalf("failed to create test URI: %s", err)
 	}
 
 	params := map[string]string{

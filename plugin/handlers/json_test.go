@@ -42,7 +42,7 @@ func assertJSONEqual(t *testing.T, got, want any) {
 
 	err := json.Unmarshal([]byte(gotString), &gotJSON)
 	if err != nil {
-		t.Fatalf("failed to parse actual JSON: %v", err)
+		t.Fatalf("failed to parse actual JSON: %s", err)
 	}
 
 	wantString, ok := want.(string)
@@ -54,7 +54,7 @@ func assertJSONEqual(t *testing.T, got, want any) {
 
 	err = json.Unmarshal([]byte(wantString), &wantJSON)
 	if err != nil {
-		t.Fatalf("failed to parse expected JSON: %v", err)
+		t.Fatalf("failed to parse expected JSON: %s", err)
 	}
 
 	diff := cmp.Diff(wantJSON, gotJSON)

@@ -63,7 +63,7 @@ func Test_databasesDiscoveryHandler(t *testing.T) {
 
 			got, err := DatabasesDiscoveryHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("databasesDiscoveryHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("databasesDiscoveryHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

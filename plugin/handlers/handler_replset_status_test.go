@@ -74,7 +74,7 @@ func TestInjectExtendedMembersStatsBSONDocuments(t *testing.T) {
 
 	err := injectExtendedMembersStats(members)
 	if err != nil {
-		t.Fatalf("injectExtendedMembersStats() error = %v", err)
+		t.Fatalf("injectExtendedMembersStats() error = %s", err)
 	}
 
 	diff := cmp.Diff(want, members)
@@ -134,7 +134,7 @@ func TestInjectExtendedMembersStatsWithoutPrimary(t *testing.T) {
 
 	err := injectExtendedMembersStats(members)
 	if err != nil {
-		t.Fatalf("injectExtendedMembersStats() error = %v", err)
+		t.Fatalf("injectExtendedMembersStats() error = %s", err)
 	}
 
 	diff := cmp.Diff(want, members)
