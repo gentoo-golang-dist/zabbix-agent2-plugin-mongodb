@@ -60,7 +60,7 @@ func Test_collectionsUsageHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + top + \"command",
+			name: "+parsesTopCommandOutput",
 			args: args{
 				s: mockSession,
 			},

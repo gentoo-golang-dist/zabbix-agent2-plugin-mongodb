@@ -61,7 +61,7 @@ func Test_connPoolStatsHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + connPoolStats + \"command",
+			name: "+parsesConnPoolStatsCommandOutput",
 			args: args{
 				s: mockSession,
 			},

@@ -32,26 +32,26 @@ func TestReadPreferenceMode(t *testing.T) {
 		value string
 		want  readpref.Mode
 	}{
-		{name: "legacy primary", value: legacyPrimaryMode, want: readpref.PrimaryMode},
-		{name: "legacy primary preferred", value: legacyPrimaryPreferredMode, want: readpref.PrimaryPreferredMode},
-		{name: "legacy secondary", value: legacySecondaryMode, want: readpref.SecondaryMode},
+		{name: "+legacyPrimary", value: legacyPrimaryMode, want: readpref.PrimaryMode},
+		{name: "+legacyPrimaryPreferred", value: legacyPrimaryPreferredMode, want: readpref.PrimaryPreferredMode},
+		{name: "+legacySecondary", value: legacySecondaryMode, want: readpref.SecondaryMode},
 		{
-			name:  "legacy secondary preferred",
+			name:  "+legacySecondaryPreferred",
 			value: legacySecondaryPreferredMode,
 			want:  readpref.SecondaryPreferredMode,
 		},
-		{name: "legacy nearest", value: legacyNearestMode, want: readpref.NearestMode},
-		{name: "current primary", value: currentPrimaryMode, want: readpref.PrimaryMode},
-		{name: "current primary preferred", value: currentPrimaryPreferredMode, want: readpref.PrimaryPreferredMode},
-		{name: "current secondary", value: currentSecondaryMode, want: readpref.SecondaryMode},
+		{name: "+legacyNearest", value: legacyNearestMode, want: readpref.NearestMode},
+		{name: "+currentPrimary", value: currentPrimaryMode, want: readpref.PrimaryMode},
+		{name: "+currentPrimaryPreferred", value: currentPrimaryPreferredMode, want: readpref.PrimaryPreferredMode},
+		{name: "+currentSecondary", value: currentSecondaryMode, want: readpref.SecondaryMode},
 		{
-			name:  "current secondary preferred",
+			name:  "+currentSecondaryPreferred",
 			value: currentSecondaryPreferredMode,
 			want:  readpref.SecondaryPreferredMode,
 		},
-		{name: "current nearest", value: currentNearestMode, want: readpref.NearestMode},
-		{name: "empty falls back to primary", want: readpref.PrimaryMode},
-		{name: "invalid falls back to primary", value: "invalid", want: readpref.PrimaryMode},
+		{name: "+currentNearest", value: currentNearestMode, want: readpref.NearestMode},
+		{name: "+emptyFallsBackToPrimary", want: readpref.PrimaryMode},
+		{name: "+invalidFallsBackToPrimary", value: "invalid", want: readpref.PrimaryMode},
 	}
 
 	for _, tt := range tests {
@@ -77,7 +77,7 @@ func TestResolveAuthSource(t *testing.T) {
 		want   string
 	}{
 		{
-			name: "X509 replaces generic default",
+			name: "+x509ReplacesGenericDefault",
 			params: map[string]string{
 				authMechanismParam: authMechanismX509,
 				authSourceParam:    defaultAuthSource,
@@ -85,21 +85,21 @@ func TestResolveAuthSource(t *testing.T) {
 			want: externalAuthSource,
 		},
 		{
-			name: "X509 supplies external source",
+			name: "+x509SuppliesExternalSource",
 			params: map[string]string{
 				authMechanismParam: authMechanismX509,
 			},
 			want: externalAuthSource,
 		},
 		{
-			name: "empty mechanism preserves source",
+			name: "+emptyMechanismPreservesSource",
 			params: map[string]string{
 				authSourceParam: otherAuthSource,
 			},
 			want: otherAuthSource,
 		},
 		{
-			name: "SCRAM preserves source",
+			name: "+scramPreservesSource",
 			params: map[string]string{
 				authMechanismParam: authMechanismScramSHA256,
 				authSourceParam:    otherAuthSource,

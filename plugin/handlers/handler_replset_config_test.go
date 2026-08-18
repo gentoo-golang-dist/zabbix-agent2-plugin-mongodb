@@ -60,7 +60,7 @@ func Test_replSetConfigHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + replSetGetConfig + \"command",
+			name: "+parsesReplSetGetConfigCommandOutput",
 			args: args{
 				s: mockSession,
 			},

@@ -74,7 +74,7 @@ func Test_serverStatusHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + serverStatus + \"command",
+			name: "+parsesServerStatusCommandOutput",
 			args: args{
 				s: mockSession,
 			},
@@ -117,7 +117,7 @@ func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 		want  bson.M
 	}{
 		{
-			name: "legacy fields populate current aliases",
+			name: "+legacyFieldsPopulateCurrentAliases",
 			input: bson.M{
 				serverStatusWiredTigerField: bson.M{
 					serverStatusCacheField: bson.M{
@@ -158,7 +158,7 @@ func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 			},
 		},
 		{
-			name: "current fields populate legacy aliases",
+			name: "+currentFieldsPopulateLegacyAliases",
 			input: bson.M{
 				serverStatusQueuesField: bson.M{
 					serverStatusExecutionField: bson.M{serverStatusWriteField: bson.M{availableField: 20}},
@@ -199,7 +199,7 @@ func Test_addServerStatusCompatibilityAliases(t *testing.T) {
 			},
 		},
 		{
-			name: "native values are not overwritten",
+			name: "+nativeValuesAreNotOverwritten",
 			input: bson.M{
 				serverStatusWiredTigerField: bson.M{
 					serverStatusCacheField: bson.M{
@@ -266,7 +266,7 @@ func Test_addReplicationBufferCompatibilityAliases(t *testing.T) {
 		wantBuffer  bson.M
 	}{
 		{
-			name: "both current buffers are preserved",
+			name: "+bothCurrentBuffersArePreserved",
 			inputBuffer: bson.M{
 				serverStatusApplyField: bson.M{
 					serverStatusCountField: 23, serverStatusMaxSizeBytesField: 2048, serverStatusSizeBytesField: 111,
@@ -286,7 +286,7 @@ func Test_addReplicationBufferCompatibilityAliases(t *testing.T) {
 			},
 		},
 		{
-			name: "legacy flat buffer populates only write buffer",
+			name: "+legacyFlatBufferPopulatesOnlyWriteBuffer",
 			inputBuffer: bson.M{
 				serverStatusCountField: 14, serverStatusMaxSizeBytesField: 15, serverStatusSizeBytesField: 16,
 			},
@@ -298,7 +298,7 @@ func Test_addReplicationBufferCompatibilityAliases(t *testing.T) {
 			},
 		},
 		{
-			name: "partial apply buffer keeps its own fields only",
+			name: "+partialApplyBufferKeepsItsOwnFieldsOnly",
 			inputBuffer: bson.M{
 				serverStatusApplyField: bson.M{serverStatusCountField: 23},
 				serverStatusWriteField: bson.M{
@@ -314,7 +314,7 @@ func Test_addReplicationBufferCompatibilityAliases(t *testing.T) {
 			},
 		},
 		{
-			name: "partial write buffer populates only reported legacy fields",
+			name: "+partialWriteBufferPopulatesOnlyReportedLegacyFields",
 			inputBuffer: bson.M{
 				serverStatusApplyField: bson.M{
 					serverStatusCountField: 23, serverStatusMaxSizeBytesField: 2048, serverStatusSizeBytesField: 111,

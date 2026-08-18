@@ -62,7 +62,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + collStats + \"command",
+			name: "+parsesCollStatsCommandOutput",
 			args: args{
 				s:      mockSession,
 				params: map[string]string{"Database": "MyDatabase", "Collection": "MyCollection"},
@@ -71,7 +71,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name: "Must catch DB.Run() error",
+			name: "-runFails",
 			args: args{
 				s:      mockSession,
 				params: map[string]string{"Database": mustFail},

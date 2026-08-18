@@ -63,7 +63,7 @@ func Test_databaseStatsHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + dbStats + \"command",
+			name: "+parsesDBStatsCommandOutput",
 			args: args{
 				s:      mockSession,
 				params: map[string]string{"Database": "testdb"},
@@ -72,7 +72,7 @@ func Test_databaseStatsHandler(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name: "Must not fail on unknown db",
+			name: "+unknownDatabaseDoesNotFail",
 			args: args{
 				s:      mockSession,
 				params: map[string]string{"Database": "not_exists"},
@@ -81,7 +81,7 @@ func Test_databaseStatsHandler(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name: "Must catch DB.Run() error",
+			name: "-runFails",
 			args: args{
 				s:      mockSession,
 				params: map[string]string{"Database": mustFail},
