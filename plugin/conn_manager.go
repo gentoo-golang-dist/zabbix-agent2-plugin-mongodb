@@ -29,6 +29,8 @@ import (
 	"golang.zabbix.com/sdk/uri"
 )
 
+const housekeeperInterval = 10 * time.Second
+
 // ConnManager is thread-safe structure for manage connections.
 type ConnManager struct {
 	connectionsMu sync.Mutex
@@ -155,7 +157,7 @@ func (c *ConnManager) closeAll(ctx context.Context) {
 
 // housekeeper repeatedly checks for unused connections and close them.
 func (c *ConnManager) housekeeper(ctx context.Context) {
-	ticker := time.NewTicker(10 * time.Second)
+	ticker := time.NewTicker(housekeeperInterval)
 
 	for {
 		select {
