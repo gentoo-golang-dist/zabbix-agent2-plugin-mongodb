@@ -86,7 +86,6 @@ func readPreferenceMode(value string) readpref.Mode {
 		value = currentSecondaryPreferredMode
 	case legacyNearestMode:
 		value = currentNearestMode
-	default:
 	}
 
 	mode, err := readpref.ModeFromString(value)
