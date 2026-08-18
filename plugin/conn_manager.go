@@ -248,6 +248,11 @@ func (c *ConnManager) createOptions(ck *connKey, connectionTimeout int) (*option
 
 	readPreference, err := readpref.New(ck.readPreference)
 	if err != nil {
+		c.log.Debugf(
+			"failed to create read preference with mode %q: %s; falling back to primary",
+			ck.readPreference,
+			err,
+		)
 		readPreference = readpref.Primary()
 	}
 
