@@ -253,6 +253,7 @@ func (c *ConnManager) createOptions(ck *connKey, connectionTimeout int) (*option
 			ck.readPreference,
 			err,
 		)
+
 		readPreference = readpref.Primary()
 	}
 

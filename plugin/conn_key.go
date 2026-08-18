@@ -75,6 +75,7 @@ func resolveAuthSource(params map[string]string) string {
 }
 
 func readPreferenceMode(value string) readpref.Mode {
+	//nolint:revive // No default conversion is needed for current read preference values.
 	switch value {
 	case legacyPrimaryMode:
 		value = currentPrimaryMode
