@@ -79,6 +79,17 @@ const (
 	connTimeoutParam = "ConnectionTimeout"
 )
 
+//nolint:gochecknoglobals // Go does not support constant maps.
+var externalAuthMechanisms = map[string]struct{}{
+	authMechanismX509: {},
+}
+
+func isExternalAuthMechanism(authMechanism string) bool {
+	_, ok := externalAuthMechanisms[authMechanism]
+
+	return ok
+}
+
 //nolint:gochecknoglobals // these variables are used as constants.
 var metricHandlers = map[string]handlerFunc{
 	keyCollectionStats:      handlers.CollectionStatsHandler,

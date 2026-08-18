@@ -92,8 +92,12 @@ func (s *Session) validate() error {
 		}
 	}
 
-	if s.AuthMechanism == authMechanismX509 && s.AuthSource != "" && s.AuthSource != externalAuthSource {
-		return errs.New(`AuthSource must be "$external" when AuthMechanism is "MONGODB-X509"`)
+	if isExternalAuthMechanism(s.AuthMechanism) && s.AuthSource != "" && s.AuthSource != externalAuthSource {
+		return errs.Errorf(
+			"AuthSource must be %q when AuthMechanism is %q",
+			externalAuthSource,
+			s.AuthMechanism,
+		)
 	}
 
 	err := s.validateURI()

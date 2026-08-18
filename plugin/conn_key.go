@@ -67,7 +67,7 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 }
 
 func resolveAuthSource(params map[string]string) string {
-	if params[authMechanismParam] == authMechanismX509 {
+	if isExternalAuthMechanism(params[authMechanismParam]) {
 		return externalAuthSource
 	}
 
