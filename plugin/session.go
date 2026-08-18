@@ -15,7 +15,6 @@
 package plugin
 
 import (
-	"fmt"
 	"reflect"
 	"strings"
 
@@ -126,9 +125,9 @@ func (s *Session) validateURI() error {
 	}
 
 	if !schemeValid {
-		return errs.New(fmt.Sprintf("invalid URI scheme: %s, valid schemes: %s",
+		return errs.Errorf("invalid URI scheme: %s, valid schemes: %s",
 			u.Scheme(),
-			strings.Join(allowedURISchemes, ", ")),
+			strings.Join(allowedURISchemes, ", "),
 		)
 	}
 

@@ -17,7 +17,6 @@ package handlers
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"strings"
 	"time"
 
@@ -48,20 +47,20 @@ func parseMembers(raw bson.A) ([]Member, int, error) {
 	for index, m := range raw {
 		memberDocument, ok := m.(bson.M)
 		if !ok {
-			return nil, -1, errs.New(fmt.Sprintf(
+			return nil, -1, errs.Errorf(
 				"replica set member at index %d has type %T, expected bson.M",
 				index,
 				m,
-			))
+			)
 		}
 
 		member, err := parseMember(memberDocument)
 		if err != nil {
-			return nil, -1, errs.New(fmt.Sprintf(
-				"failed to parse replica set member at index %d: %s",
-				index,
+			return nil, -1, errs.Wrapf(
 				err,
-			))
+				"failed to parse replica set member at index %d",
+				index,
+			)
 		}
 
 		members = append(members, member)
@@ -82,42 +81,42 @@ func parseMember(raw bson.M) (Member, error) {
 
 	name, ok := raw["name"].(string)
 	if !ok {
-		return member, errs.New(fmt.Sprintf(
+		return member, errs.Errorf(
 			`field "name" has type %T, expected string`,
 			raw["name"],
-		))
+		)
 	}
 
 	health, ok := raw["health"].(float64)
 	if !ok {
-		return member, errs.New(fmt.Sprintf(
+		return member, errs.Errorf(
 			`field "health" has type %T, expected float64`,
 			raw["health"],
-		))
+		)
 	}
 
 	optime, ok := raw["optime"].(bson.M)
 	if !ok {
-		return member, errs.New(fmt.Sprintf(
+		return member, errs.Errorf(
 			`field "optime" has type %T, expected bson.M`,
 			raw["optime"],
-		))
+		)
 	}
 
 	timestamp, ok := optime["ts"].(bson.Timestamp)
 	if !ok {
-		return member, errs.New(fmt.Sprintf(
+		return member, errs.Errorf(
 			`field "optime.ts" has type %T, expected bson.Timestamp`,
 			optime["ts"],
-		))
+		)
 	}
 
 	state, ok := raw["state"].(int32)
 	if !ok {
-		return member, errs.New(fmt.Sprintf(
+		return member, errs.Errorf(
 			`field "state" has type %T, expected int32`,
 			raw["state"],
-		))
+		)
 	}
 
 	member.name = name
