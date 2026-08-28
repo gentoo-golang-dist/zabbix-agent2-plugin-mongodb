@@ -36,7 +36,7 @@ func Test_collectionsDiscoveryHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must return a list of collections",
+			name: "+returnsCollectionList",
 			args: args{
 				s: NewMockConn(),
 				dbs: map[string][]string{
@@ -51,7 +51,7 @@ func Test_collectionsDiscoveryHandler(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name: "Must catch DB.DatabaseNames() error",
+			name: "-databaseNamesFails",
 			args: args{
 				s:   NewMockConn(),
 				dbs: map[string][]string{mustFail: {}},
@@ -60,7 +60,7 @@ func Test_collectionsDiscoveryHandler(t *testing.T) {
 			wantErr: zbxerr.ErrorCannotFetchData,
 		},
 		{
-			name: "Must catch DB.CollectionNames() error",
+			name: "-collectionNamesFails",
 			args: args{
 				s:   NewMockConn(),
 				dbs: map[string][]string{"MyDatabase": {mustFail}},
@@ -81,7 +81,7 @@ func Test_collectionsDiscoveryHandler(t *testing.T) {
 
 			got, err := CollectionsDiscoveryHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("collectionsDiscoveryHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("collectionsDiscoveryHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

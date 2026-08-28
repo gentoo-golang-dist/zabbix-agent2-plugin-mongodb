@@ -20,11 +20,10 @@ import (
 	"errors"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func Test_collectionsUsageHandler(t *testing.T) {
@@ -61,7 +60,7 @@ func Test_collectionsUsageHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + top + \"command",
+			name: "+parsesTopCommandOutput",
 			args: args{
 				s: mockSession,
 			},
@@ -74,13 +73,12 @@ func Test_collectionsUsageHandler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := CollectionsUsageHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("collectionsUsageHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("collectionsUsageHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("collectionsUsageHandler() got = %v, want %v", got, tt.want)
-			}
+
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }

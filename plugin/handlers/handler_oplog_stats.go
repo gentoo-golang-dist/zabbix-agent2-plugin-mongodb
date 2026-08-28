@@ -20,10 +20,9 @@ import (
 	"errors"
 	"time"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
@@ -72,7 +71,7 @@ func getTS(
 	ctx context.Context,
 	collection string,
 	localDb Database,
-	findOptions *options.FindOneOptions,
+	findOptions *options.FindOneOptionsBuilder,
 ) (int, int, error) {
 	findOptions.SetSort(bson.D{{Key: sortNatural, Value: -1}})
 
@@ -95,9 +94,9 @@ func getOplogStats(
 	ctx context.Context,
 	db Database,
 	collection string,
-	opt *options.FindOneOptions,
+	opt options.Lister[options.FindOneOptions],
 ) (int, error) {
-	var result primitive.D
+	var result bson.D
 
 	err := db.C(collection).FindOne(ctx, bson.M{"ts": bson.M{"$exists": true}}, opt).
 		GetSingle(&result)
@@ -109,7 +108,8 @@ func getOplogStats(
 
 	for _, op := range result {
 		if op.Key == timestampBSONName {
-			if pt, ok := op.Value.(primitive.Timestamp); ok {
+			pt, ok := op.Value.(bson.Timestamp)
+			if ok {
 				out = int(time.Unix(int64(pt.T), 0).Unix())
 			}
 		}

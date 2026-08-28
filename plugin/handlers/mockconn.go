@@ -19,14 +19,21 @@ import (
 	"errors"
 	"fmt"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
 const (
 	mustFail      = "mustFail"
 	mockTimestamp = 3000
+)
+
+var (
+	_ Session    = (*MockConn)(nil)
+	_ Database   = (*MockMongoDatabase)(nil)
+	_ Collection = (*MockMongoCollection)(nil)
+	_ Query      = (*MockMongoQuery)(nil)
 )
 
 type MockConn struct {
@@ -40,7 +47,8 @@ func NewMockConn() *MockConn {
 }
 
 func (conn *MockConn) DB(name string) Database {
-	if db, ok := conn.dbs[name]; ok {
+	db, ok := conn.dbs[name]
+	if ok {
 		return db
 	}
 
@@ -85,7 +93,8 @@ type MockMongoDatabase struct {
 }
 
 func (d *MockMongoDatabase) C(name string) Collection {
-	if col, ok := d.collections[name]; ok {
+	col, ok := d.collections[name]
+	if ok {
 		return col
 	}
 
@@ -150,10 +159,12 @@ type MockMongoCollection struct {
 func (c *MockMongoCollection) Find(
 	_ context.Context,
 	query any,
-	_ ...*options.FindOptions,
+	_ ...options.Lister[options.FindOptions],
 ) (Query, error) {
 	queryHash := fmt.Sprintf("%v", query)
-	if q, ok := c.queries[queryHash]; ok {
+
+	q, ok := c.queries[queryHash]
+	if ok {
 		return q, nil
 	}
 
@@ -171,10 +182,12 @@ func (c *MockMongoCollection) Find(
 func (c *MockMongoCollection) FindOne(
 	_ context.Context,
 	query any,
-	_ ...*options.FindOneOptions,
+	_ ...options.Lister[options.FindOneOptions],
 ) Query {
 	queryHash := fmt.Sprintf("%v", query)
-	if q, ok := c.queries[queryHash]; ok {
+
+	q, ok := c.queries[queryHash]
+	if ok {
 		return q
 	}
 

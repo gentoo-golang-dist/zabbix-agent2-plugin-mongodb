@@ -17,7 +17,7 @@ package plugin
 import (
 	"strconv"
 
-	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/tlsconfig"
 	"golang.zabbix.com/sdk/uri"
@@ -31,7 +31,7 @@ type connKey struct {
 	authMechanism  string
 	authSource     string
 	replicaSet     string
-	readPreference *readpref.ReadPref
+	readPreference readpref.Mode
 
 	tlsConnect string
 	tlsCA      string
@@ -50,30 +50,51 @@ func newConnKey(u *uri.URI, params map[string]string) *connKey {
 		direct = false
 	}
 
-	preferredMode, err := readpref.ModeFromString(params[readPreferenceParam])
-	if err != nil {
-		preferredMode = readpref.PrimaryMode
-	}
-
-	readPreference, err := readpref.New(preferredMode)
-	if err != nil {
-		readPreference = readpref.Primary()
-	}
-
 	return &connKey{
 		uri:            *u,
 		rawURI:         params[uriParam],
 		direct:         direct,
 		authMechanism:  params[authMechanismParam],
-		authSource:     params[authSourceParam],
+		authSource:     resolveAuthSource(params),
 		replicaSet:     params[replicaSetParam],
-		readPreference: readPreference,
+		readPreference: readPreferenceMode(params[readPreferenceParam]),
 
 		tlsConnect: tlsType,
 		tlsCA:      params[tlsCAParam],
 		tlsCert:    params[tlsCertParam],
 		tlsKey:     params[tlsKeyParam],
 	}
+}
+
+func resolveAuthSource(params map[string]string) string {
+	if isExternalAuthMechanism(params[authMechanismParam]) {
+		return externalAuthSource
+	}
+
+	return params[authSourceParam]
+}
+
+func readPreferenceMode(value string) readpref.Mode {
+	//nolint:revive // No default conversion is needed for current read preference values.
+	switch value {
+	case legacyPrimaryMode:
+		value = currentPrimaryMode
+	case legacyPrimaryPreferredMode:
+		value = currentPrimaryPreferredMode
+	case legacySecondaryMode:
+		value = currentSecondaryMode
+	case legacySecondaryPreferredMode:
+		value = currentSecondaryPreferredMode
+	case legacyNearestMode:
+		value = currentNearestMode
+	}
+
+	mode, err := readpref.ModeFromString(value)
+	if err != nil {
+		return readpref.PrimaryMode
+	}
+
+	return mode
 }
 
 func (k *connKey) createTLS() (*tlsconfig.Details, error) {

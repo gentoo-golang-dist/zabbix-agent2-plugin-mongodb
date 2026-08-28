@@ -15,7 +15,6 @@
 package plugin
 
 import (
-	"fmt"
 	"reflect"
 	"strings"
 
@@ -33,17 +32,19 @@ type Session struct {
 	AuthMechanism  string `conf:"optional,enum=SCRAM-SHA-1;SCRAM-SHA-256;MONGODB-X509"`
 	AuthSource     string `conf:"optional"`
 	ReplicaSet     string `conf:"optional"`
-	ReadPreference string `conf:"optional,enum=PrimaryMode;PrimaryPreferredMode;SecondaryMode;SecondaryPreferredMode;NearestMode"` //nolint:lll //tag cannot be split.
+	ReadPreference string `conf:"optional,enum=PrimaryMode;PrimaryPreferredMode;SecondaryMode;SecondaryPreferredMode;NearestMode;primary;primaryPreferred;secondary;secondaryPreferred;nearest"` //nolint:lll //tag cannot be split.
 
 	TLSConnect  string `conf:"name=TLSConnect,optional,enum=required;verify_ca;verify_full"`
 	TLSCAFile   string `conf:"name=TLSCAFile,optional"`
 	TLSCertFile string `conf:"name=TLSCertFile,optional"`
 	TLSKeyFile  string `conf:"name=TLSKeyFile,optional"`
+
+	ConnectionTimeout string `conf:"name=ConnectionTimeout,optional"`
 }
 
 // fuseWithSession creates a new session by merging current session with default session.
 // Current session values are set from default if session value is empty.
-// Panics if Session struct contains non-string fields.
+// Panics if Session struct contains non string and non int fields.
 func (s *Session) fuseWithSession(defaultSession *Session) *Session {
 	fused := *s
 
@@ -59,17 +60,21 @@ func (s *Session) fuseWithSession(defaultSession *Session) *Session {
 			continue
 		}
 
-		// sessions only support string fields by design.
-		if fusedField.Kind() != reflect.String {
+		switch fusedField.Kind() {
+		case reflect.String:
+			if fusedField.String() == "" {
+				fusedField.SetString(defaultField.String())
+			}
+		case reflect.Int:
+			if fusedField.Int() == 0 {
+				fusedField.SetInt(defaultField.Int())
+			}
+		default:
 			panic(errs.Errorf(
-				"Session.fuseWithSession: field %s has unsupported type %s (only string fields supported)",
+				"Session.fuseWithSession: field %s has unsupported type %s (only string and int fields supported)",
 				fieldType.Name,
 				fusedField.Kind(),
 			))
-		}
-
-		if fusedField.String() == "" {
-			fusedField.SetString(defaultField.String())
 		}
 	}
 
@@ -87,13 +92,12 @@ func (s *Session) validate() error {
 		}
 	}
 
-	var internalAuthMethod bool
-	if s.AuthMechanism == "SCRAM-SHA-1" || s.AuthMechanism == "SCRAM-SHA-256" {
-		internalAuthMethod = true
-	}
-
-	if !internalAuthMethod && s.AuthSource != "" {
-		return errs.New("cannot use AuthSource with external authentication mechanism")
+	if isExternalAuthMechanism(s.AuthMechanism) && s.AuthSource != "" && s.AuthSource != externalAuthSource {
+		return errs.Errorf(
+			"AuthSource must be %q when AuthMechanism is %q",
+			externalAuthSource,
+			s.AuthMechanism,
+		)
 	}
 
 	err := s.validateURI()
@@ -125,9 +129,9 @@ func (s *Session) validateURI() error {
 	}
 
 	if !schemeValid {
-		return errs.New(fmt.Sprintf("invalid URI scheme: %s, valid schemes: %s",
+		return errs.Errorf("invalid URI scheme: %s, valid schemes: %s",
 			u.Scheme(),
-			strings.Join(allowedURISchemes, ", ")),
+			strings.Join(allowedURISchemes, ", "),
 		)
 	}
 

@@ -36,7 +36,7 @@ func Test_databasesDiscoveryHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must return a list of databases",
+			name: "+returnsDatabaseList",
 			args: args{
 				s:   NewMockConn(),
 				dbs: []string{"testdb", "local", "config"},
@@ -45,7 +45,7 @@ func Test_databasesDiscoveryHandler(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name: "Must catch DB.DatabaseNames() error",
+			name: "-databaseNamesFails",
 			args: args{
 				s:   NewMockConn(),
 				dbs: []string{mustFail},
@@ -63,7 +63,7 @@ func Test_databasesDiscoveryHandler(t *testing.T) {
 
 			got, err := DatabasesDiscoveryHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("databasesDiscoveryHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("databasesDiscoveryHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}

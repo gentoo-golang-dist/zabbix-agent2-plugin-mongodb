@@ -17,6 +17,7 @@ package plugin
 import (
 	"context"
 	"errors"
+	"strconv"
 	"time"
 
 	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
@@ -27,10 +28,8 @@ import (
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
-const (
-	Name       = "MongoDB"
-	hkInterval = 10
-)
+// Name is the plugin name.
+const Name = "MongoDB"
 
 var Impl Plugin
 
@@ -44,7 +43,7 @@ type Plugin struct {
 // Export metrics.
 //
 //nolint:gocyclo,cyclop
-func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.ContextProvider) (any, error) {
+func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvider) (any, error) {
 	m, ok := metrics[key]
 	if !ok {
 		return nil, errs.Wrapf(zbxerr.ErrorUnsupportedMetric, "unknown metric %q", key)
@@ -70,35 +69,40 @@ func (p *Plugin) Export(key string, rawParams []string, pluginCtx plugin.Context
 		return nil, zbxerr.ErrorUnsupportedMetric
 	}
 
-	conn, err := p.connMgr.GetConnection(uri, params)
+	connectionTimeout, err := p.getConnectionTimeout(params)
+	if err != nil {
+		return nil, err
+	}
+
+	if ctx.LegacyTimeout() {
+		p.Debugf("using legacy timeout")
+
+		ctx = plugin.OverrideTimeout(ctx, time.Now(), p.options.LegacyTimeout)
+	}
+
+	p.Tracef("query timeout set to: %d", ctx.Timeout())
+	p.Tracef("connection timeout set to: %d", connectionTimeout)
+
+	conn, err := p.connMgr.GetConnection(uri, params, connectionTimeout)
 	if err != nil {
 		// Special logic of processing connection errors should be used if mongodb.ping is requested
 		// because it must return pingFailed if any error occurred.
 		if key == keyPing {
-			p.Debugf(err.Error())
+			p.Debugf("%s", err)
 
 			return handlers.PingFailed, nil
 		}
 
-		p.Errf(err.Error())
+		p.Errf("%s", err)
 
 		return nil, err
 	}
 
-	p.Debugf("Params: %v", params)
-
-	timeout := conn.getTimeout()
-
-	if pluginCtx != nil && timeout < time.Second*time.Duration(pluginCtx.Timeout()) {
-		timeout = time.Second * time.Duration(pluginCtx.Timeout())
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+	p.Debugf("Params: %v", metric.SanitizeParams(params, []string{uriParam, passwordParam}))
 
 	result, err := handleMetric(ctx, conn, params)
 	if err != nil {
-		p.Errf(err.Error())
+		p.Errf("%s", err)
 
 		ctxErr := ctx.Err()
 
@@ -117,8 +121,6 @@ func (p *Plugin) Start() {
 	handlers.Logger = p.Logger
 	p.connMgr = NewConnManager(
 		time.Duration(p.options.KeepAlive)*time.Second,
-		time.Duration(p.options.Timeout)*time.Second,
-		hkInterval*time.Second,
 		p.Logger,
 	)
 }
@@ -127,4 +129,26 @@ func (p *Plugin) Start() {
 func (p *Plugin) Stop() {
 	p.connMgr.Destroy()
 	p.connMgr = nil
+}
+
+func (p *Plugin) getConnectionTimeout(params map[string]string) (int, error) {
+	var (
+		connectionTimeout int
+		err               error
+	)
+
+	connectionTimeout, err = strconv.Atoi(params["ConnectionTimeout"])
+	if err != nil {
+		// shouldn't happen anyway
+		p.Tracef("failed to convert parameter connection timeout %s", err.Error())
+
+		connectionTimeout, err = strconv.Atoi(p.options.Default.ConnectionTimeout)
+		if err != nil {
+			p.Tracef("failed to convert default connection timeout %s", err.Error())
+
+			return 0, errs.New("failed to get connection timeout")
+		}
+	}
+
+	return connectionTimeout, nil
 }

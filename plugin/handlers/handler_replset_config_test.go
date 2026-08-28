@@ -20,11 +20,10 @@ import (
 	"errors"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func Test_replSetConfigHandler(t *testing.T) {
@@ -61,7 +60,7 @@ func Test_replSetConfigHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + replSetGetConfig + \"command",
+			name: "+parsesReplSetGetConfigCommandOutput",
 			args: args{
 				s: mockSession,
 			},
@@ -74,14 +73,12 @@ func Test_replSetConfigHandler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := ReplSetConfigHandler(context.Background(), tt.args.s, nil)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("replSetConfigHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("replSetConfigHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}
 
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("replSetConfigHandler() got = %v, want %v", got, tt.want)
-			}
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }

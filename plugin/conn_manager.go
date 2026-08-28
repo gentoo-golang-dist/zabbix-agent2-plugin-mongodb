@@ -20,28 +20,29 @@ import (
 	"sync"
 	"time"
 
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
-	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/log"
 	"golang.zabbix.com/sdk/tlsconfig"
 	"golang.zabbix.com/sdk/uri"
 )
 
+const housekeeperInterval = 10 * time.Second
+
 // ConnManager is thread-safe structure for manage connections.
 type ConnManager struct {
 	connectionsMu sync.Mutex
 	connections   map[connKey]*MongoConn
 	keepAlive     time.Duration
-	timeout       time.Duration
 	Destroy       context.CancelFunc
 	log           log.Logger
 }
 
 // NewConnManager initializes connManager structure and runs Go Routine that watches for unused connections.
 func NewConnManager(
-	keepAlive, timeout, hkInterval time.Duration,
+	keepAlive time.Duration,
 	logger log.Logger,
 ) *ConnManager {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -49,12 +50,11 @@ func NewConnManager(
 	connMgr := &ConnManager{
 		connections: make(map[connKey]*MongoConn),
 		keepAlive:   keepAlive,
-		timeout:     timeout,
 		Destroy:     cancel, // Destroy stops originated goroutines and close connections.
 		log:         logger,
 	}
 
-	go connMgr.housekeeper(ctx, hkInterval)
+	go connMgr.housekeeper(ctx)
 
 	return connMgr
 }
@@ -63,6 +63,7 @@ func NewConnManager(
 func (c *ConnManager) GetConnection(
 	connURI *uri.URI,
 	params map[string]string,
+	connectionTimeout int,
 ) (*MongoConn, error) {
 	ck := newConnKey(connURI, params)
 
@@ -73,7 +74,7 @@ func (c *ConnManager) GetConnection(
 		return conn, nil
 	}
 
-	conn, err := c.create(ck)
+	conn, err := c.create(ck, connectionTimeout)
 	if err != nil {
 		return nil, errs.Wrap(err, "failed to create new connection")
 	}
@@ -155,8 +156,8 @@ func (c *ConnManager) closeAll(ctx context.Context) {
 }
 
 // housekeeper repeatedly checks for unused connections and close them.
-func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
-	ticker := time.NewTicker(interval)
+func (c *ConnManager) housekeeper(ctx context.Context) {
+	ticker := time.NewTicker(housekeeperInterval)
 
 	for {
 		select {
@@ -173,19 +174,14 @@ func (c *ConnManager) housekeeper(ctx context.Context, interval time.Duration) {
 
 // create creates a new connection with given credentials.
 func (c *ConnManager) create(
-	ck *connKey,
+	ck *connKey, connectionTimeout int,
 ) (*MongoConn, error) {
-	opt, err := c.createOptions(ck)
+	opt, err := c.createOptions(ck, connectionTimeout)
 	if err != nil {
 		return nil, err
 	}
 
-	client, err := mongo.NewClient(opt)
-	if err != nil {
-		return nil, errs.Wrap(err, "failed to create mongo client")
-	}
-
-	err = client.Connect(context.Background())
+	client, err := mongo.Connect(opt)
 	if err != nil {
 		cleanupErr := client.Disconnect(context.Background())
 		if cleanupErr != nil {
@@ -207,7 +203,11 @@ func (c *ConnManager) create(
 		return nil, errs.Wrap(err, "failed to start session")
 	}
 
-	err = session.Client().Ping(context.Background(), readpref.Nearest())
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(connectionTimeout)*time.Second)
+
+	defer cancel()
+
+	err = session.Client().Ping(ctx, readpref.Nearest())
 	if err != nil {
 		c.log.Debugf("session client ping failed: %s", ck.uri.Addr())
 
@@ -223,15 +223,16 @@ func (c *ConnManager) create(
 
 	return &MongoConn{
 		addr:           ck.uri.Addr(),
-		timeout:        c.timeout,
 		lastTimeAccess: time.Now(),
 		session:        session,
 	}, nil
 }
 
 // createOptions creates mongo client options based on config file, given parameters and URI parameter.
-func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error) {
-	opt := options.Client()
+func (c *ConnManager) createOptions(ck *connKey, connectionTimeout int) (*options.ClientOptions, error) {
+	opt := options.Client().SetBSONOptions(&options.BSONOptions{
+		DefaultDocumentM: true,
+	})
 
 	if ck.hasAuth() {
 		creds := options.Credential{
@@ -250,11 +251,22 @@ func (c *ConnManager) createOptions(ck *connKey) (*options.ClientOptions, error)
 		return nil, errs.Wrap(err, "failed to apply TLS configuration")
 	}
 
+	readPreference, err := readpref.New(ck.readPreference)
+	if err != nil {
+		c.log.Debugf(
+			"failed to create read preference with mode %q: %s; falling back to primary",
+			ck.readPreference,
+			err,
+		)
+
+		readPreference = readpref.Primary()
+	}
+
 	opt.SetHosts([]string{ck.uri.Addr()}).
-		SetConnectTimeout(c.timeout).
-		SetServerSelectionTimeout(c.timeout).
+		SetConnectTimeout(time.Duration(connectionTimeout) * time.Second).
+		SetServerSelectionTimeout(time.Duration(connectionTimeout) * time.Second).
 		SetReplicaSet(ck.replicaSet).
-		SetReadPreference(ck.readPreference)
+		SetReadPreference(readPreference)
 
 	switch ck.uri.Scheme() {
 	// such switch case has been added to support old type of the configuration.
