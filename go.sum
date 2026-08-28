@@ -15,8 +15,8 @@ github.com/xdg-go/stringprep v1.0.4/go.mod h1:mPGuuIYwz7CmR2bT9j4GbQqutWS1zV24gi
 github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 h1:ilQV1hzziu+LLM3zUTJ0trRztfwgjqKnBWNtSRkbmwM=
 github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78/go.mod h1:aL8wCCfTfSfmXjznFBSZNN13rSJjlIOI1fUNAtF7rmI=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
-go.mongodb.org/mongo-driver/v2 v2.8.0 h1:CxWDGQYY8QQwNjAl/aq2sfWakdnWZynnqJ9F4DhHbP8=
-go.mongodb.org/mongo-driver/v2 v2.8.0/go.mod h1:yOI9kBsufol30iFsl1slpdq1I0eHPzybRWdyYUs8K/0=
+go.mongodb.org/mongo-driver/v2 v2.8.2 h1:b6o2m7zL8g2URuO8urBedAylxojybKXNZTxgkOcl+2w=
+go.mongodb.org/mongo-driver/v2 v2.8.2/go.mod h1:yOI9kBsufol30iFsl1slpdq1I0eHPzybRWdyYUs8K/0=
 golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod h1:djNgcEr1/C05ACkg1iLfiJU5Ep61QUkGW8qpdssI0+w=
 golang.org/x/crypto v0.0.0-20210921155107-089bfa567519/go.mod h1:GvvjBRRGRdwPK5ydBHafDWAxML/pGHZbMvKqRZ5+Abc=
 golang.org/x/crypto v0.38.0 h1:jt+WWG8IZlBnVbomuhg2Mdq0+BBQaHbtqHEFEigjUV8=
@@ -52,7 +52,5 @@ golang.org/x/tools v0.1.12/go.mod h1:hNGJHUnrk76NpqgfD5Aqm5Crs+Hm0VOH/i9J2+nxYbc
 golang.org/x/tools v0.33.0 h1:4qz2S3zmRxbGIhDIAgjxvFutSvH5EfnsYrRBj0UI0bc=
 golang.org/x/tools v0.33.0/go.mod h1:CIJMaWEY88juyUfo7UbgPqbC8rU2OqfAV1h2Qp0oMYI=
 golang.org/x/xerrors v0.0.0-20190717185122-a985d3407aa7/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
-golang.zabbix.com/sdk v1.2.2-0.20260818110545-f70f12fff031 h1:EiKix0Vakta/iydIZD6rAHFgTCgiYZ/jPOADVFkvGZQ=
-golang.zabbix.com/sdk v1.2.2-0.20260818110545-f70f12fff031/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
-golang.zabbix.com/sdk v1.2.2-0.20260828072710-14f0e07ee900 h1:uNEzzkPBKXbzq7qZ2N+zuUe8lHFju2nZlQZx+l8qA38=
-golang.zabbix.com/sdk v1.2.2-0.20260828072710-14f0e07ee900/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
+golang.zabbix.com/sdk v1.2.2-0.20260828131423-e396d1d91436 h1:zwZOwMa9wB4LTJDz9eBtEAbVaP38C4vH9MXUCxiDSIE=
+golang.zabbix.com/sdk v1.2.2-0.20260828131423-e396d1d91436/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=

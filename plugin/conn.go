@@ -39,6 +39,7 @@ var (
 	_ handlers.Query      = (*MongoQuery)(nil)
 )
 
+// MongoConn holds an active MongoDB session and its connection metadata.
 type MongoConn struct {
 	addr           string
 	lastTimeAccess time.Time
