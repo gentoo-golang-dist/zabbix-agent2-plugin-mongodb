@@ -17,12 +17,11 @@ package handlers
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
@@ -38,108 +37,132 @@ type Member struct {
 	optime int
 	state  int
 	name   string
-	ptr    any
+	ptr    bson.M
 }
 
-type rawMember = map[string]any
+func parseMembers(raw bson.A) ([]Member, int, error) {
+	members := make([]Member, 0, len(raw))
+	primaryIndex := -1
 
-var errUnknownStructure = errors.New("failed to parse the members structure")
+	for index, m := range raw {
+		memberDocument, ok := m.(bson.M)
+		if !ok {
+			return nil, -1, errs.Errorf(
+				"replica set member at index %d has type %T, expected bson.M",
+				index,
+				m,
+			)
+		}
 
-func parseMembers(raw []any) ([]Member, error) {
-	var (
-		members     []Member
-		primaryNode Member
-	)
-
-	for _, m := range raw {
-		member, err := parseMember(m)
+		member, err := parseMember(memberDocument)
 		if err != nil {
-			return nil, err
+			return nil, -1, errs.Wrapf(
+				err,
+				"failed to parse replica set member at index %d",
+				index,
+			)
 		}
 
+		members = append(members, member)
 		if member.state == statePrimary {
-			primaryNode = member
-		} else {
-			members = append(members, member)
+			primaryIndex = len(members) - 1
 		}
 	}
 
-	result := append([]Member{primaryNode}, members...)
-	if len(result) == 0 {
-		return nil, errUnknownStructure
+	if len(members) == 0 {
+		return nil, -1, errs.New("replica set status contains no members")
 	}
 
-	return result, nil
+	return members, primaryIndex, nil
 }
 
-func parseMember(m any) (Member, error) {
-	var (
-		member       Member
-		extractedNum int
-	)
+func parseMember(raw bson.M) (Member, error) {
+	var member Member
 
-	if v, ok := m.(rawMember)["name"].(string); ok {
-		member.name = v
-		extractedNum++
+	name, ok := raw["name"].(string)
+	if !ok {
+		return member, errs.Errorf(
+			`field "name" has type %T, expected string`,
+			raw["name"],
+		)
 	}
 
-	if v, ok := m.(rawMember)["health"].(float64); ok {
-		member.health = int(v)
-		extractedNum++
+	health, ok := raw["health"].(float64)
+	if !ok {
+		return member, errs.Errorf(
+			`field "health" has type %T, expected float64`,
+			raw["health"],
+		)
 	}
 
-	if v, ok := m.(rawMember)["optime"].(map[string]any); ok {
-		if pa, tsOk := v["ts"].(primitive.Timestamp); tsOk {
-			member.optime = int(time.Unix(int64(pa.T), 0).Unix())
-		} else {
-			member.optime = int(int64(v["ts"].(float64)))
-		}
-
-		extractedNum++
+	optime, ok := raw["optime"].(bson.M)
+	if !ok {
+		return member, errs.Errorf(
+			`field "optime" has type %T, expected bson.M`,
+			raw["optime"],
+		)
 	}
 
-	if v, ok := m.(rawMember)["state"].(int32); ok {
-		member.state = int(v)
-		extractedNum++
+	timestamp, ok := optime["ts"].(bson.Timestamp)
+	if !ok {
+		return member, errs.Errorf(
+			`field "optime.ts" has type %T, expected bson.Timestamp`,
+			optime["ts"],
+		)
 	}
 
-	if extractedNum == 0 {
-		return member, errUnknownStructure
+	state, ok := raw["state"].(int32)
+	if !ok {
+		return member, errs.Errorf(
+			`field "state" has type %T, expected int32`,
+			raw["state"],
+		)
 	}
 
-	member.ptr = m
+	member.name = name
+	member.health = int(health)
+	member.optime = int(time.Unix(int64(timestamp.T), 0).Unix())
+	member.state = int(state)
+	member.ptr = raw
 
 	return member, nil
 }
 
-func injectExtendedMembersStats(raw []any) error {
-	members, err := parseMembers(raw)
+func injectExtendedMembersStats(raw bson.A) error {
+	members, primaryIndex, err := parseMembers(raw)
 	if err != nil {
 		return err
 	}
 
 	unhealthyNodes := []string{}
-	unhealthyCount := 0
-	primary := members[0]
 
 	for _, node := range members {
-		if ptr, ok := node.ptr.(rawMember); ok {
-			ptr["lag"] = primary.optime - node.optime
-			node.ptr = ptr
+		if primaryIndex >= 0 {
+			node.ptr["lag"] = members[primaryIndex].optime - node.optime
 		}
 
 		if node.state == stateSecondary && node.health != nodeHealthy {
 			unhealthyNodes = append(unhealthyNodes, node.name)
-			unhealthyCount++
 		}
 	}
 
-	if ptr, ok := primary.ptr.(rawMember); ok {
-		ptr["unhealthyNodes"] = unhealthyNodes
-		ptr["unhealthyCount"] = unhealthyCount
-		ptr["totalNodes"] = len(members) - 1
-		primary.ptr = ptr
+	statsIndex := primaryIndex
+	if statsIndex < 0 {
+		statsIndex = 0
+
+		for index, member := range members {
+			self, ok := member.ptr["self"].(bool)
+			if ok && self {
+				statsIndex = index
+
+				break
+			}
+		}
 	}
+
+	members[statsIndex].ptr["unhealthyNodes"] = unhealthyNodes
+	members[statsIndex].ptr["unhealthyCount"] = len(unhealthyNodes)
+	members[statsIndex].ptr["totalNodes"] = len(members) - 1
 
 	return nil
 }
@@ -147,7 +170,7 @@ func injectExtendedMembersStats(raw []any) error {
 // ReplSetStatusHandler
 // https://docs.mongodb.com/manual/reference/command/replSetGetStatus/index.html
 func ReplSetStatusHandler(ctx context.Context, s Session, _ map[string]string) (any, error) {
-	var replSetGetStatus map[string]any
+	var replSetGetStatus bson.M
 
 	err := s.DB("admin").Run(
 		ctx,
@@ -168,17 +191,17 @@ func ReplSetStatusHandler(ctx context.Context, s Session, _ map[string]string) (
 		return nil, zbxerr.ErrorCannotFetchData.Wrap(err)
 	}
 
-	if pa, ok := replSetGetStatus["members"].(primitive.A); ok {
-		Logger.Debugf("members got as primitive A")
+	members, ok := replSetGetStatus["members"].(bson.A)
+	if !ok {
+		return nil, errs.WrapConst(
+			errs.New(`field "members" is missing or is not a BSON array`),
+			zbxerr.ErrorCannotParseResult,
+		)
+	}
 
-		i := []any(pa)
-
-		Logger.Debugf("value:%v\n type: %T\n", i, i)
-
-		err = injectExtendedMembersStats(i)
-		if err != nil {
-			return nil, zbxerr.ErrorCannotParseResult.Wrap(err)
-		}
+	err = injectExtendedMembersStats(members)
+	if err != nil {
+		return nil, errs.WrapConst(err, zbxerr.ErrorCannotParseResult)
 	}
 
 	jsonRes, err := json.Marshal(replSetGetStatus)

@@ -18,7 +18,7 @@ import (
 	"context"
 	"errors"
 
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.zabbix.com/sdk/log"
 	"golang.zabbix.com/sdk/uri"
 )
@@ -54,8 +54,8 @@ type Database interface {
 }
 
 type Collection interface {
-	Find(ctx context.Context, query any, opts ...*options.FindOptions) (q Query, err error)
-	FindOne(ctx context.Context, query any, opts ...*options.FindOneOptions) Query
+	Find(ctx context.Context, query any, opts ...options.Lister[options.FindOptions]) (q Query, err error)
+	FindOne(ctx context.Context, query any, opts ...options.Lister[options.FindOneOptions]) Query
 }
 
 type Query interface {

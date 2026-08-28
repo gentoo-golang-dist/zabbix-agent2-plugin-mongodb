@@ -43,7 +43,8 @@ type PluginOptions struct {
 // Configure implements the Configurator interface.
 // Initializes configuration structures.
 func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
-	if err := conf.UnmarshalStrict(options, &p.options); err != nil {
+	err := conf.UnmarshalStrict(options, &p.options)
+	if err != nil {
 		p.Errf("cannot unmarshal configuration options: %s", err)
 	}
 
@@ -84,7 +85,7 @@ func (*Plugin) Validate(options any) error {
 			ct, err = strconv.Atoi(s.ConnectionTimeout)
 			if err != nil {
 				return errs.Errorf(
-					"connection timeout '%v' must be an integer for session %s",
+					"connection timeout %q must be an integer for session %s",
 					s.ConnectionTimeout,
 					sessionName,
 				)
@@ -92,7 +93,7 @@ func (*Plugin) Validate(options any) error {
 
 			if ct < 1 || ct > 30 {
 				return errs.Errorf(
-					"connection timeout '%v' for session %s must be between 1 and 30",
+					"connection timeout %q for session %s must be between 1 and 30",
 					s.ConnectionTimeout,
 					sessionName,
 				)
@@ -111,14 +112,14 @@ func (*Plugin) Validate(options any) error {
 		ct, err = strconv.Atoi(opts.Default.ConnectionTimeout)
 		if err != nil {
 			return errs.Errorf(
-				"default connection timeout '%v' must be an integer",
+				"default connection timeout %q must be an integer",
 				opts.Default.ConnectionTimeout,
 			)
 		}
 
 		if ct < 1 || ct > 30 {
 			return errs.Errorf(
-				"default connection timeout '%v' must be between 1 and 30",
+				"default connection timeout %q must be between 1 and 30",
 				opts.Default.ConnectionTimeout,
 			)
 		}

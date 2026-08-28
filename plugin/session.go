@@ -15,7 +15,6 @@
 package plugin
 
 import (
-	"fmt"
 	"reflect"
 	"strings"
 
@@ -33,7 +32,7 @@ type Session struct {
 	AuthMechanism  string `conf:"optional,enum=SCRAM-SHA-1;SCRAM-SHA-256;MONGODB-X509"`
 	AuthSource     string `conf:"optional"`
 	ReplicaSet     string `conf:"optional"`
-	ReadPreference string `conf:"optional,enum=PrimaryMode;PrimaryPreferredMode;SecondaryMode;SecondaryPreferredMode;NearestMode"` //nolint:lll //tag cannot be split.
+	ReadPreference string `conf:"optional,enum=PrimaryMode;PrimaryPreferredMode;SecondaryMode;SecondaryPreferredMode;NearestMode;primary;primaryPreferred;secondary;secondaryPreferred;nearest"` //nolint:lll //tag cannot be split.
 
 	TLSConnect  string `conf:"name=TLSConnect,optional,enum=required;verify_ca;verify_full"`
 	TLSCAFile   string `conf:"name=TLSCAFile,optional"`
@@ -93,13 +92,12 @@ func (s *Session) validate() error {
 		}
 	}
 
-	var internalAuthMethod bool
-	if s.AuthMechanism == "SCRAM-SHA-1" || s.AuthMechanism == "SCRAM-SHA-256" {
-		internalAuthMethod = true
-	}
-
-	if !internalAuthMethod && s.AuthSource != "" {
-		return errs.New("cannot use AuthSource with external authentication mechanism")
+	if isExternalAuthMechanism(s.AuthMechanism) && s.AuthSource != "" && s.AuthSource != externalAuthSource {
+		return errs.Errorf(
+			"AuthSource must be %q when AuthMechanism is %q",
+			externalAuthSource,
+			s.AuthMechanism,
+		)
 	}
 
 	err := s.validateURI()
@@ -131,9 +129,9 @@ func (s *Session) validateURI() error {
 	}
 
 	if !schemeValid {
-		return errs.New(fmt.Sprintf("invalid URI scheme: %s, valid schemes: %s",
+		return errs.Errorf("invalid URI scheme: %s, valid schemes: %s",
 			u.Scheme(),
-			strings.Join(allowedURISchemes, ", ")),
+			strings.Join(allowedURISchemes, ", "),
 		)
 	}
 

@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func TestVersionHandler(t *testing.T) {
@@ -88,7 +88,7 @@ func TestVersionHandler(t *testing.T) {
 
 							b, err := bson.Marshal(tt.db.resp)
 							if err != nil {
-								t.Fatalf("failed to marshal response: %v", err)
+								t.Fatalf("failed to marshal response: %s", err)
 							}
 
 							return b, nil
@@ -100,12 +100,13 @@ func TestVersionHandler(t *testing.T) {
 			got, err := VersionHandler(context.Background(), mockSess, nil)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf(
-					"VersionHandler() error = %v, wantErr %v", err, tt.wantErr,
+					"VersionHandler() error = %v, wantErr %t", err, tt.wantErr,
 				)
 				return
 			}
 
-			if diff := cmp.Diff(tt.want, got); diff != "" {
+			diff := cmp.Diff(tt.want, got)
+			if diff != "" {
 				t.Fatalf("VersionHandler() = %s", diff)
 			}
 		})

@@ -18,9 +18,9 @@ import (
 	"context"
 	"time"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.zabbix.com/plugin/mongodb/plugin/handlers"
 	"golang.zabbix.com/sdk/errs"
 )
@@ -32,10 +32,17 @@ const (
 	verifyFull = "verify_full"
 )
 
+var (
+	_ handlers.Session    = (*MongoConn)(nil)
+	_ handlers.Database   = (*MongoDatabase)(nil)
+	_ handlers.Collection = (*MongoCollection)(nil)
+	_ handlers.Query      = (*MongoQuery)(nil)
+)
+
 type MongoConn struct {
 	addr           string
 	lastTimeAccess time.Time
-	session        mongo.Session
+	session        *mongo.Session
 }
 
 // MongoDatabase wraps a mgo.Database to embed methods in models.
@@ -59,15 +66,11 @@ type MongoQuery struct {
 
 // DB shadows *mgo.DB to returns a Database interface instead of *mgo.Database.
 func (conn *MongoConn) DB(name string) handlers.Database {
-	conn.checkConnection()
-
 	return &MongoDatabase{Database: conn.session.Client().Database(name)}
 }
 
 // DatabaseNames returns a list of database names.
 func (conn *MongoConn) DatabaseNames(ctx context.Context) ([]string, error) {
-	conn.checkConnection()
-
 	names, err := conn.session.Client().
 		ListDatabaseNames(ctx, bson.D{})
 	if err != nil {
@@ -116,13 +119,11 @@ func (d *MongoDatabase) Run(ctx context.Context, cmd, result any) error {
 	return d.Database.RunCommand(ctx, cmd).Decode(result)
 }
 
-// Collection is an interface to access to the collection struct.
-
 // Find shadows *mgo.Collection to returns a Query interface instead of *mgo.Query.
 func (c *MongoCollection) Find( //nolint:ireturn
 	ctx context.Context,
 	query any,
-	opts ...*options.FindOptions,
+	opts ...options.Lister[options.FindOptions],
 ) (handlers.Query, error) {
 	cursor, err := c.Collection.Find(ctx, query, opts...)
 	if err != nil {
@@ -136,7 +137,7 @@ func (c *MongoCollection) Find( //nolint:ireturn
 func (c *MongoCollection) FindOne( //nolint:ireturn
 	ctx context.Context,
 	query any,
-	opts ...*options.FindOneOptions,
+	opts ...options.Lister[options.FindOneOptions],
 ) handlers.Query {
 	return &MongoQuery{
 		SingleResult: c.Collection.FindOne(
@@ -181,15 +182,7 @@ func (conn *MongoConn) updateAccessTime() {
 	conn.lastTimeAccess = time.Now()
 }
 
-// checkConnection implements db reconnection.
-func (conn *MongoConn) checkConnection() {
-	if err := conn.Ping(context.Background()); err != nil {
-		Impl.Errf("Failed to ping connection - %q", conn.addr)
-		Impl.Debugf("Reconnect logic unimplemented")
-	}
-}
-
-func closeSession(ctx context.Context, session mongo.Session) error {
+func closeSession(ctx context.Context, session *mongo.Session) error {
 	session.EndSession(ctx)
 
 	err := session.Client().Disconnect(ctx)

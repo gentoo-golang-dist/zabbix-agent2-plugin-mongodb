@@ -49,11 +49,27 @@ const (
 	databaseParam   = "Database"
 	collectionParam = "Collection"
 
-	directParam         = "Direct"
-	authMechanismParam  = "AuthMechanism"
-	authSourceParam     = "AuthSource"
-	replicaSetParam     = "ReplicaSet"
-	readPreferenceParam = "ReadPreference"
+	directParam              = "Direct"
+	authMechanismParam       = "AuthMechanism"
+	authSourceParam          = "AuthSource"
+	replicaSetParam          = "ReplicaSet"
+	readPreferenceParam      = "ReadPreference"
+	authMechanismScramSHA1   = "SCRAM-SHA-1"
+	authMechanismScramSHA256 = "SCRAM-SHA-256"
+	authMechanismX509        = "MONGODB-X509"
+	defaultAuthSource        = "admin"
+	externalAuthSource       = "$external"
+
+	legacyPrimaryMode             = "PrimaryMode"
+	legacyPrimaryPreferredMode    = "PrimaryPreferredMode"
+	legacySecondaryMode           = "SecondaryMode"
+	legacySecondaryPreferredMode  = "SecondaryPreferredMode"
+	legacyNearestMode             = "NearestMode"
+	currentPrimaryMode            = "primary"
+	currentPrimaryPreferredMode   = "primaryPreferred"
+	currentSecondaryMode          = "secondary"
+	currentSecondaryPreferredMode = "secondaryPreferred"
+	currentNearestMode            = "nearest"
 
 	tlsConnectParam = "TLSConnect"
 	tlsCAParam      = "TLSCAFile"
@@ -62,6 +78,17 @@ const (
 
 	connTimeoutParam = "ConnectionTimeout"
 )
+
+//nolint:gochecknoglobals // Go does not support constant maps.
+var externalAuthMechanisms = map[string]struct{}{
+	authMechanismX509: {},
+}
+
+func isExternalAuthMechanism(authMechanism string) bool {
+	_, ok := externalAuthMechanisms[authMechanism]
+
+	return ok
+}
 
 //nolint:gochecknoglobals // these variables are used as constants.
 var metricHandlers = map[string]handlerFunc{
@@ -125,15 +152,15 @@ var (
 				WithValidator(metric.SetValidator{
 			Set: []string{
 				"",
-				"SCRAM-SHA-1",
-				"SCRAM-SHA-256",
-				"MONGODB-X509",
+				authMechanismScramSHA1,
+				authMechanismScramSHA256,
+				authMechanismX509,
 			},
 			CaseInsensitive: false,
 		})
 
 	paramAuthSource = metric.NewSessionOnlyParam(authSourceParam, "Auth mechanism.").
-			WithDefault("admin")
+			WithDefault(defaultAuthSource)
 
 	paramReplicaSet = metric.NewSessionOnlyParam(replicaSetParam, "Replica set.").
 			WithDefault("")
@@ -143,11 +170,16 @@ var (
 				WithValidator(metric.SetValidator{
 			Set: []string{
 				"",
-				"PrimaryMode",
-				"PrimaryPreferredMode",
-				"SecondaryMode",
-				"SecondaryPreferredMode",
-				"SecondaryPreferredMode",
+				legacyPrimaryMode,
+				legacyPrimaryPreferredMode,
+				legacySecondaryMode,
+				legacySecondaryPreferredMode,
+				legacyNearestMode,
+				currentPrimaryMode,
+				currentPrimaryPreferredMode,
+				currentSecondaryMode,
+				currentSecondaryPreferredMode,
+				currentNearestMode,
 			},
 			CaseInsensitive: false,
 		})

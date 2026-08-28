@@ -28,10 +28,8 @@ import (
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
-const (
-	Name       = "MongoDB"
-	hkInterval = 10
-)
+// Name is the plugin name.
+const Name = "MongoDB"
 
 var Impl Plugin
 
@@ -90,21 +88,21 @@ func (p *Plugin) Export(key string, rawParams []string, ctx plugin.ContextProvid
 		// Special logic of processing connection errors should be used if mongodb.ping is requested
 		// because it must return pingFailed if any error occurred.
 		if key == keyPing {
-			p.Debugf(err.Error())
+			p.Debugf("%s", err)
 
 			return handlers.PingFailed, nil
 		}
 
-		p.Errf(err.Error())
+		p.Errf("%s", err)
 
 		return nil, err
 	}
 
-	p.Debugf("Params: %v", params)
+	p.Debugf("Params: %v", metric.SanitizeParams(params, []string{uriParam, passwordParam}))
 
 	result, err := handleMetric(ctx, conn, params)
 	if err != nil {
-		p.Errf(err.Error())
+		p.Errf("%s", err)
 
 		ctxErr := ctx.Err()
 
@@ -123,7 +121,6 @@ func (p *Plugin) Start() {
 	handlers.Logger = p.Logger
 	p.connMgr = NewConnManager(
 		time.Duration(p.options.KeepAlive)*time.Second,
-		hkInterval*time.Second,
 		p.Logger,
 	)
 }
