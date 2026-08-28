@@ -52,9 +52,5 @@ golang.org/x/tools v0.1.12/go.mod h1:hNGJHUnrk76NpqgfD5Aqm5Crs+Hm0VOH/i9J2+nxYbc
 golang.org/x/tools v0.33.0 h1:4qz2S3zmRxbGIhDIAgjxvFutSvH5EfnsYrRBj0UI0bc=
 golang.org/x/tools v0.33.0/go.mod h1:CIJMaWEY88juyUfo7UbgPqbC8rU2OqfAV1h2Qp0oMYI=
 golang.org/x/xerrors v0.0.0-20190717185122-a985d3407aa7/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
-golang.zabbix.com/sdk v1.2.2-0.20260513085022-938c71b381f1 h1:MdHLdPLLTbbUiCPNtEkOHDBOYHiaQ7W4AWuNKdypuAI=
-golang.zabbix.com/sdk v1.2.2-0.20260513085022-938c71b381f1/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
-golang.zabbix.com/sdk v1.2.2-0.20260803133910-8b240526c131 h1:keeMgNJ45WJd+m2dOIZpbrxrHu4rqPmIbRGqC27MoY4=
-golang.zabbix.com/sdk v1.2.2-0.20260803133910-8b240526c131/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
-golang.zabbix.com/sdk v1.2.2-0.20260817070329-d240342a5fa5 h1:6HdUqDNn8KtTTAR8QAlchNpx/vRbdNknfnFYrRD+mgY=
-golang.zabbix.com/sdk v1.2.2-0.20260817070329-d240342a5fa5/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
+golang.zabbix.com/sdk v1.2.2-0.20260818110545-f70f12fff031 h1:EiKix0Vakta/iydIZD6rAHFgTCgiYZ/jPOADVFkvGZQ=
+golang.zabbix.com/sdk v1.2.2-0.20260818110545-f70f12fff031/go.mod h1:AX+B8Va1TaLkJbRT+i4mftQrY/HPjqhErDL7poo95GU=
