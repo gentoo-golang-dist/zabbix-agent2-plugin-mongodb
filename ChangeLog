@@ -1,3 +1,25 @@
+Changes for 7.0.31rc1
+
+New features:
+
+Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 7.0.30
+
+7.0.30rc1 was released as 7.0.30 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 7.0.30rc1
+
+7.0.29 was released as 7.0.30rc1 without any changes
+
+--------------------------------------------------------------------------------
+Changes for 7.0.29
+
+7.0.29rc1 was released as 7.0.29 without any changes
+
+--------------------------------------------------------------------------------
 Changes for 7.0.29rc1
 
 7.0.28 was released as 7.0.29rc1 without any changes
@@ -664,6 +686,18 @@ Changes for 6.4.0beta6
 
 [ZBXNEXT-826] switched to Zabbix versioning (yurii)
 [ZBXNEXT-6942] added TLS support (esneiders)
+
+--------------------------------------------------------------------------------
+Changes for 6.0.49rc1
+
+New features:
+
+Bug fixes:
+
+--------------------------------------------------------------------------------
+Changes for 6.0.48
+
+6.0.48rc1 was released as 6.0.48 without any changes
 
 --------------------------------------------------------------------------------
 Changes for 6.0.48rc1
