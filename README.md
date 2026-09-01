@@ -3,15 +3,23 @@ This plugin provides a native Zabbix solution to monitor MongoDB servers and clu
 It can monitor several MongoDB instances simultaneously, remotes or locals to the Zabbix Agent.
 The plugin keeps connections in the opened state to reduce network
 congestion, latency, CPU and memory usage. It is best for use in conjunction with the official
-[MongoDB template.](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates/app/mongodb)
+[MongoDB template.](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates/db/mongodb)
 You can extend it or create your own template to cater specific needs.
 
 ## Requirements
+
 * Zabbix Agent 2 version 6.0.0 or newer
 * If building from source: Latest or second-latest stable Go version (see go.mod for exact version requirements)
 
 ## Supported versions
-* MongoDB, versions from 2.6 till 5.3
+
+* MongoDB 4.2–8.0
+
+This plugin uses the [MongoDB Go Driver v2](https://github.com/mongodb/mongo-go-driver), which requires MongoDB 4.2 or
+newer. Consequently, this plugin version no longer supports MongoDB 2.6–4.0.
+
+To monitor MongoDB 2.6–4.0, use an earlier plugin version. Earlier plugin versions support MongoDB 2.6–5.3 and can be
+used with Zabbix Agent 2 version 6.0.0 or newer.
 
 ## Plugin setup
 *Plugins.MongoDB.System.Path* variable needs to be set in Zabbix agent 2 configuration file with the path to the MongoDB
@@ -67,7 +75,9 @@ To configure plugins, use Zabbix agent configuration file.
 
 **Plugins.MongoDB.Timeout** — the amount of time to wait for a server to respond when connecting for the first time and on follow up
 operations in the session.  
-Global item-type timeout (or individual item timeout) will override this value if it is greater.
+
+> The value is now *deprecated*, and used only for requests coming from Zabbix servers older than 7.0 version.
+
 *Default value:* equals the global Timeout configuration parameter defined in Zabbix agent 2 configuration file.
 *Limits:* 1-30
 
@@ -99,7 +109,9 @@ Accepted values: SCRAM-SHA-1, SCRAM-SHA-256, MONGODB-X509
 
 **Plugins.MongoDB.Sessions.<session_name>.ReadPreference** — Connection order to nodes in ReplicaSet of MongoDB server. Determines the order of nodes for connection or fallback. Unavailable at Direct setting set to true, agent will fail to start.  
 *Default value:* empty  
-Accepted values: PrimaryMode, PrimaryPreferredMode, SecondaryMode, SecondaryPreferredMode, NearestMode
+Accepted values: primary, primaryPreferred, secondary, secondaryPreferred, nearest, PrimaryMode, PrimaryPreferredMode, SecondaryMode, SecondaryPreferredMode, NearestMode
+
+The values `primary`, `primaryPreferred`, `secondary`, `secondaryPreferred`, and `nearest` are preferred. Values ending in `Mode` are supported as legacy compatibility aliases.
 
 **Plugins.MongoDB.Sessions.<session_name>.TLSConnect** — encryption type for MongoDB connection. If no value is provided, non TLS connection will be established.  
 *Default value:* empty
@@ -114,6 +126,9 @@ top-level CA(s) certificates for MongoDB.
 
 **Plugins.MongoDB.Sessions.*.TLSKeyFile** — full pathname of a file containing the MongoDB client private key.
 *Default value:* empty
+
+**Plugins.MongoDB.Sessions.*.ConnectionTimeout** — Specifies the connection timeout for session.
+*Default value:* equals the global Timeout configuration parameter defined in Zabbix agent 2
 
 ### Parameter Application Sequence
 
@@ -212,12 +227,14 @@ you should add the following options to the plugin configuration file:
     Plugins.MongoDB.Sessions.Prod.TLSCAFile=/path/to/ca_file
     Plugins.MongoDB.Sessions.Prod.TLSCertFile=/path/to/cert_file
     Plugins.MongoDB.Sessions.Prod.TLSKeyFile=/path/to/key_file
+    Plugins.MongoDB.Sessions.Prod.ConnectionTimeout=10
 
     Plugins.MongoDB.Sessions.Test.Uri=mongodb://mongodb.local:27017
     Plugins.MongoDB.Sessions.Test.User=<UserForTest>
     Plugins.MongoDB.Sessions.Test.Password=<PasswordForTestEnvironment>
     Plugins.MongoDB.Sessions.Test.AuthMechanism=SCRAM-SHA-256
     Plugins.MongoDB.Sessions.Test.AuthSource=admin
+    Plugins.MongoDB.Sessions.Test.ConnectionTimeout=30
 
 
 Then, you will be able to use these names as the first parameter (ConnString) in keys instead of URIs.

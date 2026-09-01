@@ -18,7 +18,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"golang.zabbix.com/sdk/zbxerr"
 )
 

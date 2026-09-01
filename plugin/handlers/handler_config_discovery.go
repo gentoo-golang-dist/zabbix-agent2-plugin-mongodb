@@ -21,7 +21,7 @@ import (
 	"net"
 	"strings"
 
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
@@ -53,13 +53,14 @@ func ConfigDiscoveryHandler(ctx context.Context, s Session, _ map[string]string)
 
 	lld := make([]lldCfgEntity, 0)
 
-	if servers, ok := cfgServers.Map["config"]; ok {
-		lld, err = handlerServer(servers, lld)
-		if err != nil {
-			return nil, err
-		}
-	} else {
+	servers, ok := cfgServers.Map["config"]
+	if !ok {
 		return nil, zbxerr.ErrorCannotParseResult
+	}
+
+	lld, err = handlerServer(servers, lld)
+	if err != nil {
+		return nil, err
 	}
 
 	jsonRes, err := json.Marshal(lld)

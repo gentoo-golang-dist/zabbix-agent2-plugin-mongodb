@@ -18,14 +18,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func Test_connPoolStatsHandler(t *testing.T) {
@@ -44,8 +42,6 @@ func Test_connPoolStatsHandler(t *testing.T) {
 	mockSession := NewMockConn()
 	db := mockSession.DB("test")
 	db.(*MockMongoDatabase).RunFunc = func(dbName, cmd string) ([]byte, error) {
-		fmt.Println("got dbName", dbName)
-		fmt.Println("got cmd", cmd)
 		if cmd == "connPoolStats" {
 			return bson.Marshal(testData)
 		}
@@ -65,7 +61,7 @@ func Test_connPoolStatsHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + connPoolStats + \"command",
+			name: "+parsesConnPoolStatsCommandOutput",
 			args: args{
 				s: mockSession,
 			},
@@ -77,13 +73,12 @@ func Test_connPoolStatsHandler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := ConnPoolStatsHandler(context.Background(), tt.args.s, tt.args.params)
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("connPoolStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("connPoolStatsHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("connPoolStatsHandler() got = %v, want %v", got, tt.want)
-			}
+
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }

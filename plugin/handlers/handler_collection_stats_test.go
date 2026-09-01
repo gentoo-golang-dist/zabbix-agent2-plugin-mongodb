@@ -20,11 +20,10 @@ import (
 	"errors"
 	"io/ioutil"
 	"log"
-	"reflect"
 	"strings"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
@@ -63,7 +62,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 		wantErr error
 	}{
 		{
-			name: "Must parse an output of \" + collStats + \"command",
+			name: "+parsesCollStatsCommandOutput",
 			args: args{
 				s:      mockSession,
 				params: map[string]string{"Database": "MyDatabase", "Collection": "MyCollection"},
@@ -72,7 +71,7 @@ func Test_collectionStatsHandler(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name: "Must catch DB.Run() error",
+			name: "-runFails",
 			args: args{
 				s:      mockSession,
 				params: map[string]string{"Database": mustFail},
@@ -87,14 +86,12 @@ func Test_collectionStatsHandler(t *testing.T) {
 			got, err := CollectionStatsHandler(context.Background(), tt.args.s, tt.args.params)
 
 			if !errors.Is(err, tt.wantErr) {
-				t.Errorf("collectionStatsHandler() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("collectionStatsHandler() error = %v, wantErr %t", err, tt.wantErr)
 
 				return
 			}
 
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("collectionStatsHandler() got = %v, want %v", got, tt.want)
-			}
+			assertJSONEqual(t, got, tt.want)
 		})
 	}
 }
