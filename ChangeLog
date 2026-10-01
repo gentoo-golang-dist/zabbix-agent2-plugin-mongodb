@@ -3,8 +3,6 @@ Changes for 8.0.0rc1
 New features:
 ...G...... [ZBXNEXT-10380] implemented mongodb 8.0 support in Zabbix agent 2 (opucka)
 
-Bug fixes:
-
 --------------------------------------------------------------------------------
 Changes for 8.0.0beta2
 
